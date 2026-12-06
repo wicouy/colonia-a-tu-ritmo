@@ -1,4 +1,4 @@
-import {useState,useEffect,useRef,useMemo} from 'react';
+import {useState,useEffect,useRef,useMemo,Fragment} from 'react';
 import {stops,type Stop} from './stops';
 import {distance,directions,bearing,formatDistance,type Position} from './geo';
 import TourMap,{LocationMap} from './Map';
@@ -6,6 +6,21 @@ import StopCards,{useProximity,isNearby,StopPhoto} from './StopCards';
 import {useParking,ParkingPanel,hotel,hotelDirections,coordinateDirections} from './Parking';
 type Page='home'|'tour'|'camera'|'story'|'help'|'places'|'lost';
 const lighthouse=<svg viewBox="0 0 320 160" aria-hidden="true"><g fill="none" stroke="#28483f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 139Q50 130 82 139T155 139T230 139T313 139M128 130L140 50H180L192 130M135 50H185V42H135ZM145 42V20H175V42M141 20L160 6L180 20M155 130V106H169V130M152 70H168V82H152ZM26 132V91L59 69L92 91V132M23 92H95M45 132V110H59V132M208 132V83L240 60L274 83V132M205 84H278M233 132V108H248V132M281 130V104H310V130"/><path d="M15 148L305 148M35 155L90 155M111 155L175 155M220 155L280 155" opacity=".45"/></g></svg>;
+const icons={
+ home:'M3 11l9-8 9 8M5 9.5V20h14V9.5',
+ pin:'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+ car:'M4 16v-4l2.5-5h11L20 12v4zM4 12h16M7 16v2.5M17 16v2.5',
+ help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01',
+ road:'M4 20L8 4M20 20L16 4M12 6v2M12 11v2M12 16v2',
+ play:'M7 4.5v15l12-7.5z',
+ stop:'M6 6h12v12H6z',
+ next:'M5 12h14M13 6l6 6-6 6',
+ prev:'M19 12H5M11 6l-6 6 6 6',
+ route:'M3 11l18-8-8 18-2-8z',
+ check:'M5 12.5l4.5 4.5L19 7',
+ restart:'M4 4v5h5M4.6 9A8 8 0 1 1 4 13',
+} as const;
+function Icon({name}:{name:keyof typeof icons}){return <svg className={'icon'+(name==='play'||name==='stop'?' solid':'')} viewBox="0 0 24 24" aria-hidden="true"><path d={icons[name]}/></svg>;}
 function PermissionHelp({kind='location'}:{kind?:'location'|'camera'}){
  const name=kind==='location'?'Ubicación':'Cámara';
  return <details className="guide-details permission-help">
@@ -37,7 +52,7 @@ useEffect(()=>{
  params.delete('casa');
  window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search+(params.size?'#'+params.toString():''));
 },[homeDestination]);
-const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[paused,setPaused]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialReturn,setTutorialReturn]=useState<'home'|'help'|'tour'|'lost'>('home'),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
+const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialReturn,setTutorialReturn]=useState<'home'|'help'|'tour'|'lost'>('home'),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
 const parking=useParking();
 const titleRef=useRef<HTMLHeadingElement>(null),speechVersion=useRef(0);
 const firstRender=useRef(true);
@@ -46,13 +61,13 @@ const route=useMemo(()=>stops.filter(s=>s.day===day),[day]),stop=stops.find(s=>s
 const livePos=gpsState==='active'?pos:null;
 const meters=livePos?distance(livePos,stop):null,near=isNearby(livePos,stop),angle=livePos?bearing(livePos,stop):null;
 const completed=route.filter(s=>visited.includes(s.id)).length;
-const dayDone=completed===route.length;
+const stopIndex=route.findIndex(s=>s.id===id),prevStop=route[stopIndex-1],nextStop=route[stopIndex+1];
 const proximity=useProximity(route,gpsState==='active'?pos:null,visited,!tutorialOpen&&(page==='tour'||page==='camera'||page==='story'));
 const aligned=near&&meters!==null&&meters>=8&&heading!==null&&angle!==null&&Math.abs((heading-angle+540)%360-180)<=25;
 function haltAudio(){
  speechVersion.current+=1;
  if('speechSynthesis' in window)window.speechSynthesis.cancel();
- speech.current=null;setPlaying(false);setPaused(false);
+ speech.current=null;setPlaying(false);
 }
 function requestGps(){storePreference('colonia-location-skipped','false');setGps('Buscando tu ubicación…');setGpsState('locating');setGpsEnabled(true);setGpsAttempt(v=>v+1);}
 function finishTutorial(skip=false){storePreference('colonia-permissions-intro-v1','seen');if(skip){storePreference('colonia-location-skipped','true');setGpsEnabled(false);setPos(null);setGpsState('idle');setGps('Ubicación desactivada');}else storePreference('colonia-location-skipped','false');setTutorialOpen(false);setPage(tutorialReturn);window.scrollTo(0,0);}
@@ -63,9 +78,16 @@ function go(next:Page){
  if(next==='tour'&&!gpsEnabled&&readPreference('colonia-location-skipped')!=='true')requestGps();
  setPage(next);window.scrollTo(0,0);
 }
+function saveVisited(v:number[]){setVisited(v);storePreference('colonia-visited',JSON.stringify(v));}
 function choose(d:8|9){
  setDay(d);const list=stops.filter(s=>s.day===d);
+ if(list.every(s=>visited.includes(s.id)))saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
  setId((list.find(s=>!visited.includes(s.id))??list[0]).id);setMapOpen(false);go('tour');
+}
+function restart(d:8|9){
+ if(!window.confirm('¿Empezar de nuevo el paseo del '+d+' de diciembre? Se borran las paradas marcadas como visitadas.'))return;
+ const list=stops.filter(s=>s.day===d);saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
+ if(d===day)setId(list[0].id);
 }
 function speak(target:Stop=stop){
  if(!('speechSynthesis' in window)){setAudioError('No se puede reproducir la voz en este navegador. Podés leer la historia.');return;}
@@ -75,29 +97,23 @@ function speak(target:Stop=stop){
  const voices=window.speechSynthesis.getVoices();
  const voice=voices.find(x=>x.lang.toLowerCase()==='es-uy')??voices.find(x=>x.lang.toLowerCase()==='es-ar')??voices.find(x=>x.lang.toLowerCase().startsWith('es'));
  if(voice)u.voice=voice;
- u.onstart=()=>{if(version===speechVersion.current){setPlaying(true);setPaused(false);}};
- u.onpause=()=>{if(version===speechVersion.current)setPaused(true);};
- u.onresume=()=>{if(version===speechVersion.current)setPaused(false);};
- u.onend=()=>{if(version===speechVersion.current){setPlaying(false);setPaused(false);speech.current=null;}};
- u.onerror=e=>{if(version!==speechVersion.current)return;setPlaying(false);setPaused(false);speech.current=null;if(e.error!=='canceled'&&e.error!=='interrupted')setAudioError('No se pudo reproducir. Probá de nuevo o leé la historia.');};
+ u.onstart=()=>{if(version===speechVersion.current){setPlaying(true);}};
+ u.onend=()=>{if(version===speechVersion.current){setPlaying(false);speech.current=null;}};
+ u.onerror=e=>{if(version!==speechVersion.current)return;setPlaying(false);speech.current=null;if(e.error!=='canceled'&&e.error!=='interrupted')setAudioError('No se pudo reproducir. Probá de nuevo o leé la historia.');};
  speech.current=u;
  try{window.speechSynthesis.speak(u);}catch{setAudioError('No se pudo reproducir. Podés leer la historia.');}
 }
-function toggleAudio(){
- if(!('speechSynthesis' in window)){speak();return;}
- if(playing){if(paused){window.speechSynthesis.resume();setPaused(false);}else{window.speechSynthesis.pause();setPaused(true);}}
- else speak();
-}
+// ponytail: stop instead of pause; speechSynthesis.pause() is ignored on many Android phones.
+function toggleAudio(){if(playing)haltAudio();else speak();}
 function openStory(n:number){const target=route.find(s=>s.id===n);if(!target)return;setId(n);go('story');speak(target);}
 function openCamera(n:number){setId(n);setCameraRequested(false);setCameraReady(false);setCameraError('');setAuto(false);go('camera');}
 function complete(){
- const updated=Array.from(new Set([...visited,id]));setVisited(updated);
- storePreference('colonia-visited',JSON.stringify(updated));
+ const updated=Array.from(new Set([...visited,id]));saveVisited(updated);
  const i=route.findIndex(s=>s.id===id);
  const next=route.slice(i+1).find(s=>!updated.includes(s.id))??route.find(s=>!updated.includes(s.id));
  if(next){setId(next.id);go('tour');}else go('home');
 }
-function skipStop(){const i=route.findIndex(s=>s.id===id);const next=route.slice(i+1).find(s=>!visited.includes(s.id))??route.find(s=>s.id!==id&&!visited.includes(s.id));if(next){setId(next.id);setMapOpen(false);window.scrollTo(0,0);}else go('home');}
+function pickStop(n:number){setId(n);setMapOpen(false);window.scrollTo(0,0);}
 useEffect(()=>{storePreference('colonia-day',String(day));storePreference('colonia-stop',String(id));},[day,id]);
 useEffect(()=>{storePreference('colonia-large',String(large));},[large]);
 useEffect(()=>{if(firstRender.current){firstRender.current=false;return;}titleRef.current?.focus({preventScroll:true});},[page,day,id,tutorialOpen]);
@@ -171,43 +187,55 @@ if(tutorialOpen)return <main className={'guide onboarding'+(large?' large':'')} 
 return <main className={'guide'+(large?' large':'')}>
  <div className="sr-only" role="status" aria-live="polite">{proximity.announcement}</div>
  <header className="guide-header"><nav aria-label="Navegación principal" className="guide-nav">
-  <button className="nav-item" aria-current={page==='home'?'page':undefined} onClick={()=>go('home')}><span aria-hidden="true">🏠</span>Inicio</button>
-  <button className="nav-item" aria-current={page==='tour'||page==='camera'||page==='story'?'page':undefined} onClick={()=>go('tour')}><span aria-hidden="true">🚶</span>Paseo</button>
-  <button className="nav-item" aria-current={page==='places'?'page':undefined} onClick={()=>go('places')}><span aria-hidden="true">🚗</span>Auto y hotel</button>
-  <button className="nav-item" aria-current={page==='help'||page==='lost'?'page':undefined} onClick={()=>go('help')}><span aria-hidden="true">❓</span>Ayuda</button>
-  <a className="nav-item arrival-nav" href={'https://waze.com/ul?'+new URLSearchParams({ll:hotel.lat+','+hotel.lng,navigate:'yes',utm_source:'colonia-a-tu-ritmo'}).toString()} aria-label="Llegar a Colonia: abrir Waze hacia el hotel Dazzler desde tu ubicación"><span aria-hidden="true">🛣️</span>Llegar a Colonia</a>
-  <a className="nav-item arrival-nav" href={'https://waze.com/ul?'+new URLSearchParams({...homeDestination?{q:homeDestination}:{favorite:'home'},navigate:'yes',utm_source:'colonia-a-tu-ritmo'}).toString()} aria-label="Volver a casa en Waze"><span aria-hidden="true">🏠</span>Volver a casa</a>
+  <button className="nav-item" aria-current={page==='home'?'page':undefined} onClick={()=>go('home')}><Icon name="home"/>Inicio</button>
+  <button className="nav-item" aria-current={page==='tour'||page==='camera'||page==='story'?'page':undefined} onClick={()=>go('tour')}><Icon name="pin"/>Paseo</button>
+  <button className="nav-item" aria-current={page==='places'?'page':undefined} onClick={()=>go('places')}><Icon name="car"/>Auto y hotel</button>
+  <button className="nav-item" aria-current={page==='help'||page==='lost'?'page':undefined} onClick={()=>go('help')}><Icon name="help"/>Ayuda</button>
+  {(page==='home'||page==='places'||page==='help')&&<>
+  <a className="nav-item arrival-nav" href={'https://waze.com/ul?'+new URLSearchParams({ll:hotel.lat+','+hotel.lng,navigate:'yes',utm_source:'colonia-a-tu-ritmo'}).toString()} aria-label="Llegar a Colonia: abrir Waze hacia el hotel Dazzler desde tu ubicación"><Icon name="road"/>Llegar a Colonia</a>
+  <a className="nav-item arrival-nav" href={'https://waze.com/ul?'+new URLSearchParams({...homeDestination?{q:homeDestination}:{favorite:'home'},navigate:'yes',utm_source:'colonia-a-tu-ritmo'}).toString()} aria-label="Volver a casa en Waze"><Icon name="home"/>Volver a casa</a>
+  </>}
  </nav></header>
  {page==='home'&&<>
   <div className="welcome"><div className="hero welcome-art" style={{padding:'12px 0 0'}}>{lighthouse}</div><p className="eyebrow">BARRIO HISTÓRICO · URUGUAY</p><h1 ref={titleRef} tabIndex={-1}>Colonia a tu ritmo</h1><p>Un paseo para descubrir, escuchar y disfrutar sin apuro.</p></div>
   <h2>¿Qué día quieren recorrer?</h2>
-  {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <button key={d} className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>;})}
+  {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <Fragment key={d}><button className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>{done>0&&done<list.length&&<button className="secondary" onClick={()=>restart(d)}>↻ Empezar de nuevo el {d}</button>}</Fragment>;})}
   {!parking.parked&&<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}
  </>}
  {page==='tour'&&<>
-  <p className="eyebrow">{day} de diciembre · Parada {route.findIndex(s=>s.id===id)+1} de {route.length}</p>
-  <div className="progress-row"><progress aria-label="Paradas visitadas" value={completed} max={route.length}/><span>{completed}/{route.length} visitadas</span></div>
+  <p className="step">Parada {stopIndex+1} de {route.length}{visited.includes(id)?' · Ya la visitaste':''}</p>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
-  {gpsState==='idle'||gpsState==='denied'||gpsState==='error'?<section className="location-warning" aria-label="Activar ubicación">
-   <h2><span aria-hidden="true">⚠ </span><span role="status">{gpsState==='idle'?'Ubicación desactivada':'Ubicación no disponible'}</span></h2>
-   <p>Activala para recibir avisos al llegar.</p>
-   <button className="location-action" onClick={()=>{setTutorialReturn('tour');setTutorialOpen(true);window.scrollTo(0,0);}}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>
-  </section>:<div className={'gps-summary'+(near?' arrived':'')}>
-   <span role="status">{near?'Estás cerca del monumento':gpsState==='active'?'Ubicación activa':gps}</span>
-   {gpsState==='active'&&meters!==null&&!near&&<strong>{formatDistance(meters)} en línea recta (aprox.)</strong>}
-   {gpsState==='active'&&livePos&&livePos.accuracy>40&&<small>La ubicación es poco precisa. Confirmá el lugar con la foto.</small>}
-  </div>}
-  <section className="next-action" aria-label="Qué hacer ahora">
-   
-   {near?<><button className="primary hero-action" onClick={()=>openStory(id)}>▶ Escuchar historia</button><a className="secondary" href={directions(stop,livePos)} target="_blank" rel="noreferrer">Cómo llegar</a></>:<><a className={gpsState==='idle'||gpsState==='denied'||gpsState==='error'?'secondary hero-action':'primary hero-action'} href={directions(stop,livePos)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar historia</button></>}
-  </section>
-  <section className="reference"><h2>Así se ve el lugar</h2><StopPhoto key={stop.id} stop={stop}/><p>Buscá {stop.landmark}.</p>{stop.note&&<p className="note">{stop.note}</p>}<button className="secondary" onClick={()=>openCamera(id)}>Explorar con la cámara (opcional)</button></section>
-  {proximity.nearby.some(s=>s.id!==id)&&<aside className="arrival" aria-label="Otras paradas cercanas"><strong>También estás cerca de:</strong>{proximity.nearby.filter(s=>s.id!==id).map(s=><button key={s.id} className="arrival-link" onClick={()=>openStory(s.id)}>{s.name} · Escuchar historia</button>)}</aside>}
-  <button className="secondary" aria-expanded={mapOpen} aria-controls={mapOpen?'tour-map-panel':undefined} onClick={()=>setMapOpen(v=>!v)}>{mapOpen?'Ocultar mapa':'Ver mapa del paseo'} <span aria-hidden="true">{mapOpen?'−':'+'}</span></button>
-  {mapOpen&&<section id="tour-map-panel"><TourMap stops={route} selected={id} position={livePos} onSelect={n=>{setId(n);window.scrollTo(0,0);}} parked={parking.parked}/></section>}
-  <details className="guide-details"><summary>Paradas del día</summary>
-  <StopCards route={route} selected={id} position={livePos} visited={visited} onSelect={n=>{setId(n);window.scrollTo(0,0);}}/></details>
-  {!dayDone&&<button className="secondary" onClick={skipStop}>Dejar esta parada para después</button>}
+  {gpsState==='idle'||gpsState==='denied'||gpsState==='error'?<div className="where where-off">
+   <p role="status">{gpsState==='idle'?'Activá tu ubicación para saber cuánto falta.':'No encontramos tu ubicación.'}</p>
+   <button className="location-action" onClick={()=>{setTutorialReturn('tour');setTutorialOpen(true);window.scrollTo(0,0);}}>{gpsState==='idle'?'Activar ubicación':'Reintentar ubicación'}</button>
+  </div>:<p role="status" className={'where'+(near?' where-here':'')}>
+   {near?<><Icon name="check"/>Llegaste. Estás junto a este lugar.</>:gpsState==='active'&&meters!==null?'Estás a '+formatDistance(meters)+' de este lugar.':gps}
+   {gpsState==='active'&&livePos&&livePos.accuracy>40&&<small>La ubicación es poco precisa. Guiate por la foto.</small>}
+  </p>}
+  <StopPhoto key={stop.id} stop={stop}/>
+  <p className="look">Buscá {stop.landmark}.</p>
+  {stop.note&&<p className="note">{stop.note}</p>}
+  {near?<>
+   <button className="primary hero-action" onClick={()=>openStory(id)}><Icon name="play"/>Escuchar la historia</button>
+   <a className="secondary" href={directions(stop,livePos)} target="_blank" rel="noreferrer"><Icon name="route"/>Cómo llegar</a>
+  </>:<>
+   <a className="primary hero-action" href={directions(stop,livePos)} target="_blank" rel="noreferrer"><Icon name="route"/>Cómo llegar caminando</a>
+   <button className="secondary" onClick={()=>openStory(id)}><Icon name="play"/>Escuchar la historia</button>
+  </>}
+  {proximity.nearby.some(s=>s.id!==id)&&<aside className="arrival" aria-label="Otras paradas cercanas"><strong>También estás cerca de:</strong>{proximity.nearby.filter(s=>s.id!==id).map(s=><button key={s.id} className="arrival-link" onClick={()=>openStory(s.id)}>{s.name} · Escuchar la historia</button>)}</aside>}
+  <nav className="pager" aria-label="Cambiar de parada">
+   {prevStop?<button className="secondary" onClick={()=>pickStop(prevStop.id)}><Icon name="prev"/><span className="pager-text">Anterior<small>{prevStop.name}</small></span></button>:<span/>}
+   {nextStop?<button className="secondary pager-next" onClick={()=>pickStop(nextStop.id)}><span className="pager-text">Siguiente<small>{nextStop.name}</small></span><Icon name="next"/></button>:<span/>}
+  </nav>
+  <details className="guide-details" open={mapOpen} onToggle={e=>setMapOpen(e.currentTarget.open)}><summary>Ver todas las paradas y el mapa</summary>
+   {mapOpen&&<TourMap stops={route} selected={id} position={livePos} onSelect={pickStop} parked={parking.parked}/>}
+   <StopCards route={route} selected={id} position={livePos} visited={visited} onSelect={pickStop}/>
+  </details>
+  <details className="guide-details"><summary>Más opciones</summary>
+   <button className="secondary" onClick={()=>openCamera(id)}>Explorar con la cámara</button>
+   {completed>0&&<button className="secondary" onClick={()=>restart(day)}><Icon name="restart"/>Empezar el paseo de nuevo</button>}
+  </details>
+  <button className="text-button" onClick={()=>go('home')}>Terminar por hoy</button>
  </>}
  {page==='camera'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
@@ -220,18 +248,18 @@ return <main className={'guide'+(large?' large':'')}>
    {cameraReady&&!cameraError&&<button className="primary" disabled={auto} onClick={enableCompass}>{auto?'Audio al apuntar activado':'Activar audio al apuntar'}</button>}
    {auto&&!cameraError&&<p className="muted">{heading===null?'Si no funciona, tocá Escuchar sin cámara.':'La dirección es aproximada.'}</p>}
   </>}
-  <button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar sin cámara</button>
+  <button className="secondary" onClick={()=>openStory(id)}><Icon name="play"/>Escuchar sin cámara</button>
  </>}
  {page==='story'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
-  <p className="eyebrow">Historia · Parada {route.findIndex(s=>s.id===id)+1} de {route.length}</p>
+  <p className="step">Parada {stopIndex+1} de {route.length}</p>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
   <div className="audio accessible-player">
-   <button className="primary hero-action" onClick={toggleAudio}>{playing?(paused?'▶ Continuar audio':'Ⅱ Pausar audio'):'▶ Escuchar historia'}</button>
-   <button className="secondary" onClick={()=>speak()}>↻ Repetir desde el inicio</button>
+   <button className="primary hero-action" onClick={toggleAudio}>{playing?<><Icon name="stop"/>Detener audio</>:<><Icon name="play"/>Escuchar la historia</>}</button>
+   <button className="secondary" onClick={()=>speak()}><Icon name="restart"/>Repetir desde el inicio</button>
   </div>
   {audioError&&<p role="status" className="note">{audioError}</p>}
-  <button className={playing?'secondary hero-action':'primary hero-action'} onClick={complete}>✓ {remainingAfterCurrent?'Marcar visitada y continuar':'Marcar visitada y terminar'}</button>
+  <button className={playing?'secondary hero-action':'primary hero-action'} onClick={complete}><Icon name="check"/>{remainingAfterCurrent?'Marcar visitada y continuar':'Marcar visitada y terminar'}</button>
   <details className="guide-details" open={audioError?true:undefined}><summary>Leer la historia completa</summary><p className="story">{stop.story}</p>{stop.note&&<p className="note">{stop.note}</p>}<StopPhoto key={stop.id} stop={stop}/><a className="source" href={stop.source} target="_blank" rel="noreferrer">Fuente histórica</a></details>
  </>}
  {page==='places'&&<>
