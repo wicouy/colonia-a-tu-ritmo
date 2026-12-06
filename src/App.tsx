@@ -35,7 +35,7 @@ const livePos=gpsState==='active'?pos:null;
 const meters=livePos?distance(livePos,stop):null,near=isNearby(livePos,stop),angle=livePos?bearing(livePos,stop):null;
 const completed=route.filter(s=>visited.includes(s.id)).length;
 const dayDone=completed===route.length;
-const proximity=useProximity(route,gpsState==='active'?pos:null,visited,page==='tour'||page==='camera'||page==='story');
+const proximity=useProximity(route,gpsState==='active'?pos:null,visited,!tutorialOpen&&(page==='tour'||page==='camera'||page==='story'));
 const aligned=near&&meters!==null&&meters>=8&&heading!==null&&angle!==null&&Math.abs((heading-angle+540)%360-180)<=25;
 function haltAudio(){
  speechVersion.current+=1;
@@ -43,7 +43,7 @@ function haltAudio(){
  speech.current=null;setPlaying(false);setPaused(false);
 }
 function requestGps(){setGps('Buscando tu ubicación…');setGpsState('locating');setGpsEnabled(true);setGpsAttempt(v=>v+1);}
-function finishTutorial(){storePreference('colonia-permissions-intro-v1','seen');setTutorialOpen(false);}
+function finishTutorial(){storePreference('colonia-permissions-intro-v1','seen');setTutorialOpen(false);setPage('home');window.scrollTo(0,0);}
 function requestCamera(){setCameraRequested(true);setCameraAttempt(v=>v+1);}
 function go(next:Page){
  haltAudio();setAudioError('');
@@ -89,7 +89,7 @@ function complete(){
 function skipStop(){const i=route.findIndex(s=>s.id===id);const next=route.slice(i+1).find(s=>!visited.includes(s.id))??route.find(s=>s.id!==id&&!visited.includes(s.id));if(next){setId(next.id);setMapOpen(false);window.scrollTo(0,0);}else go('home');}
 useEffect(()=>{storePreference('colonia-day',String(day));storePreference('colonia-stop',String(id));},[day,id]);
 useEffect(()=>{storePreference('colonia-large',String(large));},[large]);
-useEffect(()=>{if(firstRender.current){firstRender.current=false;return;}titleRef.current?.focus({preventScroll:true});},[page,day]);
+useEffect(()=>{if(firstRender.current){firstRender.current=false;return;}titleRef.current?.focus({preventScroll:true});},[page,day,tutorialOpen]);
 useEffect(()=>{
  if(!gpsEnabled)return;
  if(!window.isSecureContext||!navigator.geolocation){setPos(null);setGpsState('error');setGps('GPS no disponible en este navegador.');return;}
@@ -141,6 +141,25 @@ useEffect(()=>{if(page!=='camera'||!auto||!cameraReady||!aligned||fired.current)
 useEffect(()=>()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();},[]);
 const helpSearch=(query:string)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query+' Barrio Histórico Colonia del Sacramento Uruguay');
 const remainingAfterCurrent=route.some(s=>s.id!==id&&!visited.includes(s.id));
+if(tutorialOpen)return <main className={'guide onboarding'+(large?' large':'')} style={{paddingTop:12}}>
+ <div className="welcome" style={{textAlign:'center'}}><div className="hero welcome-art" style={{padding:'12px 0 0'}}><svg viewBox="0 0 320 160" aria-hidden="true"><g fill="none" stroke="#28483f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 139Q50 130 82 139T155 139T230 139T313 139M128 130L140 50H180L192 130M135 50H185V42H135ZM145 42V20H175V42M141 20L160 6L180 20M155 130V106H169V130M152 70H168V82H152ZM26 132V91L59 69L92 91V132M23 92H95M45 132V110H59V132M208 132V83L240 60L274 83V132M205 84H278M233 132V108H248V132M281 130V104H310V130"/><path d="M15 148L305 148M35 155L90 155M111 155L175 155M220 155L280 155" opacity=".45"/></g></svg></div><p className="eyebrow">COLONIA A TU RITMO</p></div>
+ <section className="utility permission-intro" aria-labelledby="permission-title">
+   <h1 id="permission-title" ref={titleRef} tabIndex={-1}>Antes de empezar</h1>
+   <p>Para acompañarlos durante el paseo, el celular necesita su permiso para saber dónde están.</p>
+   <div className="permission-step"><span className="step-num" aria-hidden="true">1</span><p>Toquen <strong>Activar mi ubicación</strong>.</p></div>
+   <div className="permission-step"><span className="step-num" aria-hidden="true">2</span><p>El celular les va a preguntar si permiten el acceso a su ubicación.</p></div>
+   <div className="permission-example" aria-label="Ejemplo de aviso del celular, no es un botón real"><span className="muted">Ejemplo del aviso</span><strong>¿Permitir el acceso a tu ubicación?</strong><span className="permission-choice">Permitir mientras se usa la aplicación</span><span className="permission-choice muted-choice">No permitir</span></div>
+   <div className="permission-step"><span className="step-num" aria-hidden="true">3</span><p>Elijan <strong>Permitir</strong> o <strong>Mientras se usa la aplicación</strong>. Si aparece la opción de ubicación precisa, déjenla activada.</p></div>
+   <p className="permission-reassurance">Esto sirve para mostrarles el camino y avisarles cuando estén cerca de un lugar. La guía no necesita acceder a sus contactos ni mensajes.</p>
+   {gpsState==='active'?<><p className="status" role="status">✓ ¡Listo! Su ubicación está activa.</p><button className="primary" onClick={finishTutorial}>Entrar a la aplicación</button></>:<>
+    <button className="primary" disabled={gpsState==='locating'} onClick={requestGps}>{gpsState==='locating'?'Buscando su ubicación…':gpsState==='denied'||gpsState==='error'?'Reintentar ubicación':'Activar mi ubicación'}</button>
+    {(gpsState==='locating'||gpsState==='denied'||gpsState==='error')&&<p className="muted" role="status">{gps}</p>}
+    <PermissionHelp/>
+    <button className="secondary" onClick={finishTutorial}>Continuar sin ubicación</button>
+   </>}
+   <p className="muted">La cámara es opcional. Si deciden usarla, les explicaremos cómo activarla en ese momento.</p>
+  </section>
+</main>;
 return <main className={'guide'+(large?' large':'')}>
  <div className="sr-only" role="status" aria-live="polite">{proximity.announcement}</div>
  <header className="guide-header"><nav aria-label="Navegación principal" className="guide-nav">
@@ -151,22 +170,6 @@ return <main className={'guide'+(large?' large':'')}>
  </nav></header>
  {page==='home'&&<>
   <div className="welcome"><div className="hero welcome-art" style={{padding:'12px 0 0'}}><svg viewBox="0 0 320 160" aria-hidden="true"><g fill="none" stroke="#28483f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 139Q50 130 82 139T155 139T230 139T313 139M128 130L140 50H180L192 130M135 50H185V42H135ZM145 42V20H175V42M141 20L160 6L180 20M155 130V106H169V130M152 70H168V82H152ZM26 132V91L59 69L92 91V132M23 92H95M45 132V110H59V132M208 132V83L240 60L274 83V132M205 84H278M233 132V108H248V132M281 130V104H310V130"/><path d="M15 148L305 148M35 155L90 155M111 155L175 155M220 155L280 155" opacity=".45"/></g></svg></div><p className="eyebrow">BARRIO HISTÓRICO · URUGUAY</p><h1 ref={titleRef} tabIndex={-1}>Colonia a tu ritmo</h1><p>Un paseo para descubrir, escuchar y disfrutar sin apuro.</p></div>
-  {tutorialOpen&&<section className="utility permission-intro" aria-labelledby="permission-title">
-   <h2 id="permission-title">Antes de empezar</h2>
-   <p>Para acompañarlos durante el paseo, el celular necesita su permiso para saber dónde están.</p>
-   <div className="permission-step"><span className="step-num" aria-hidden="true">1</span><p>Toquen <strong>Activar mi ubicación</strong>.</p></div>
-   <div className="permission-step"><span className="step-num" aria-hidden="true">2</span><p>El celular les va a preguntar si permiten el acceso a su ubicación.</p></div>
-   <div className="permission-example" aria-label="Ejemplo de aviso del celular, no es un botón real"><span className="muted">Ejemplo del aviso</span><strong>¿Permitir el acceso a tu ubicación?</strong><span className="permission-choice">Permitir mientras se usa la aplicación</span><span className="permission-choice muted-choice">No permitir</span></div>
-   <div className="permission-step"><span className="step-num" aria-hidden="true">3</span><p>Elijan <strong>Permitir</strong> o <strong>Mientras se usa la aplicación</strong>. Si aparece la opción de ubicación precisa, déjenla activada.</p></div>
-   <p className="permission-reassurance">Esto sirve para mostrarles el camino y avisarles cuando estén cerca de un lugar. La guía no necesita acceder a sus contactos ni mensajes.</p>
-   {gpsState==='active'?<><p className="status" role="status">✓ ¡Listo! Su ubicación está activa.</p><button className="primary" onClick={finishTutorial}>Empezar el paseo</button></>:<>
-    <button className="primary" disabled={gpsState==='locating'} onClick={requestGps}>{gpsState==='locating'?'Buscando su ubicación…':gpsState==='denied'||gpsState==='error'?'Reintentar ubicación':'Activar mi ubicación'}</button>
-    {(gpsState==='locating'||gpsState==='denied'||gpsState==='error')&&<p className="muted" role="status">{gps}</p>}
-    <PermissionHelp/>
-    <button className="secondary" onClick={finishTutorial}>Continuar por ahora</button>
-   </>}
-   <p className="muted">La cámara es opcional. Si deciden usarla, les explicaremos cómo activarla en ese momento.</p>
-  </section>}
   <h2>¿Qué día quieren recorrer?</h2>
   {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <button key={d} className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>;})}
   <section className="utility home-utility"><h2>Antes de salir</h2>{parking.parked?<a className="primary" href={coordinateDirections(parking.parked.lat,parking.parked.lng)} target="_blank" rel="noreferrer">Volver a mi auto</a>:<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}<button className="secondary" onClick={()=>go('places')}>Mi auto y mi hotel</button></section>
