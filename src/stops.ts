@@ -2,7 +2,7 @@ export type Stop = { id:number; day:8|9; name:string; lat:number; lng:number; la
 // Facts checked against the sources linked in each stop (research of December 2026).
 // Hours and prices change: notes ask visitors to confirm on site.
 const sun='Hace calor y el sol es fuerte: lleven agua, sombrero y protector. Lo mejor es caminar antes de las 10 o después de las 16.';
-export const stops: Stop[] = [
+export const stops: Stop[] = ([
 {id:1,day:8,name:'Portón de Campo',lat:-34.4727,lng:-57.85045,landmark:'el arco de piedra y el puente de madera',
  story:'Bienvenidos a Colonia del Sacramento. La ciudad nació en 1680, cuando los portugueses, al mando de Manuel Lobo, se instalaron justo enfrente de Buenos Aires. Durante casi un siglo, Portugal y España se la disputaron una y otra vez. Este portón era la entrada desde el campo: para pasar había que cruzar un puente sobre el foso que rodeaba la muralla. Lo que ven hoy es una reconstrucción del portón del siglo dieciocho. El escudo de piedra que lo adornaba se guarda en el Museo Portugués. En 1995, la UNESCO declaró este barrio Patrimonio Mundial, por la mezcla única de tradiciones portuguesas y españolas.',
  look:['El puente de madera sobre el antiguo foso.','El arco de piedra encajado en el tramo de muralla.'],
@@ -53,4 +53,4 @@ export const stops: Stop[] = [
  look:['El yesquero de Artigas, en la sala Chispazo de Libertad.','Los fósiles y piezas arqueológicas de la región.'],
  practical:['Abre de martes a domingo, de 11:30 a 16:30.','Aquí se compra la entrada combinada a los museos: unos 150 pesos uruguayos, que se pagan en pesos.'],
  note:'Horarios y precios pueden cambiar: confirmen en el lugar.',minutes:30,source:'https://www.museoscolonia.com.uy/index.php/esp-rebu'}
-];
+] as Stop[]).map(s=>({...s,audio:'/audio/'+s.id+'.mp3'})); // Narrated by ElevenLabs, voice "Juan - Warm Argentine Smooth".
