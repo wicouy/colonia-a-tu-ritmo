@@ -269,7 +269,6 @@ return <main className={'guide'+(large?' large':'')}>
  {page==='help'&&<>
   <button className="back-link" onClick={()=>go(returnPage)}>← Volver {returnPage==='home'?'al inicio':'al paseo'}</button>
   <h1 ref={titleRef} tabIndex={-1}>¿Qué necesitás?</h1>
-  <a className="emergency" href="tel:911">📞 Emergencia: llamar al 911</a>
   <button className="primary" onClick={()=>{go('lost');if(!livePos&&gpsState!=='locating'&&readPreference('colonia-location-skipped')!=='true')requestGps();}}>Me perdí · ¿Dónde estoy?</button>
   <button className="secondary" onClick={()=>go('places')}>Encontrar mi auto o mi hotel</button>
   <a className="secondary" href={helpSearch('cafeterías')} target="_blank" rel="noreferrer">Necesito descansar</a>

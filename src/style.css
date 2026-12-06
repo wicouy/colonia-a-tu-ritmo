@@ -39,8 +39,7 @@ header{flex-wrap:wrap;gap:4px}.utility{border:1px solid #aeb8ac;background:#fffd
 /* Keep secondary information on demand. */
 .guide details.guide-details{margin:14px 0}.guide details.guide-details>summary{font-size:1em}.guide .camera[hidden]{display:none}.guide .parking-options summary{font-weight:600}.guide .permission-help{background:#fffdf7}.guide .stop-details .primary{margin-bottom:4px}
 
-/* Emergency call and larger map controls for older hands. */
-.emergency{display:flex;align-items:center;justify-content:center;min-height:64px;margin:12px 0;padding:12px;border-radius:12px;background:#a3271b;border:2px solid #7a1d14;color:#fff;font-weight:750;text-decoration:none}
+/* Larger map controls for older hands. */
 .leaflet-touch .leaflet-bar a{width:48px;height:48px;line-height:48px;font-size:26px}
 
 /* Dedicated arrival by car: preserve existing four large navigation targets. */
