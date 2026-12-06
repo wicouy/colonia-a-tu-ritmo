@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef,useMemo} from 'react';
 import {stops,type Stop} from './stops';
-import {distance,directions,bearing,type Position} from './geo';
+import {distance,directions,bearing,formatDistance,type Position} from './geo';
 import TourMap from './Map';
 import StopCards,{useProximity,isNearby,StopPhoto} from './StopCards';
 import {useParking,ParkingPanel,hotel,hotelDirections,coordinateDirections} from './Parking';
@@ -181,12 +181,12 @@ return <main className={'guide'+(large?' large':'')}>
    <button className="location-action" onClick={()=>{setTutorialReturn('tour');setTutorialOpen(true);window.scrollTo(0,0);}}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>
   </section>:<div className={'gps-summary'+(near?' arrived':'')}>
    <span role="status">{near?'Estás cerca del monumento':gpsState==='active'?'Ubicación activa':gps}</span>
-   {gpsState==='active'&&meters!==null&&!near&&<strong>{Math.round(meters)} m en línea recta (aprox.)</strong>}
+   {gpsState==='active'&&meters!==null&&!near&&<strong>{formatDistance(meters)} en línea recta (aprox.)</strong>}
    {gpsState==='active'&&livePos&&livePos.accuracy>40&&<small>La ubicación es poco precisa. Confirmá el lugar con la foto.</small>}
   </div>}
   <section className="next-action" aria-label="Qué hacer ahora">
    
-   {near?<><button className="primary hero-action" onClick={()=>openStory(id)}>▶ Escuchar historia</button><a className="secondary" href={directions(stop)} target="_blank" rel="noreferrer">Cómo llegar</a></>:<><a className={gpsState==='idle'||gpsState==='denied'||gpsState==='error'?'secondary hero-action':'primary hero-action'} href={directions(stop)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar historia</button></>}
+   {near?<><button className="primary hero-action" onClick={()=>openStory(id)}>▶ Escuchar historia</button><a className="secondary" href={directions(stop,livePos)} target="_blank" rel="noreferrer">Cómo llegar</a></>:<><a className={gpsState==='idle'||gpsState==='denied'||gpsState==='error'?'secondary hero-action':'primary hero-action'} href={directions(stop,livePos)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar historia</button></>}
   </section>
   <section className="reference"><h2>Así se ve el lugar</h2><StopPhoto key={stop.id} stop={stop}/><p>Buscá {stop.landmark}.</p>{stop.note&&<p className="note">{stop.note}</p>}<button className="secondary" onClick={()=>openCamera(id)}>Explorar con la cámara (opcional)</button></section>
   {proximity.nearby.some(s=>s.id!==id)&&<aside className="arrival" aria-label="Otras paradas cercanas"><strong>También estás cerca de:</strong>{proximity.nearby.filter(s=>s.id!==id).map(s=><button key={s.id} className="arrival-link" onClick={()=>openStory(s.id)}>{s.name} · Escuchar historia</button>)}</aside>}
@@ -232,7 +232,7 @@ return <main className={'guide'+(large?' large':'')}>
   <button className="back-link" onClick={()=>go(returnPage)}>← Volver {returnPage==='home'?'al inicio':'al paseo'}</button>
   <h1 ref={titleRef} tabIndex={-1}>¿Qué necesitás?</h1>
   <a className="emergency" href="tel:911">📞 Emergencia: llamar al 911</a>
-  <a className="primary" href={directions(stop)} target="_blank" rel="noreferrer">Me perdí · llegar a {stop.name}</a>
+  <a className="primary" href={directions(stop,livePos)} target="_blank" rel="noreferrer">Me perdí · llegar a {stop.name}</a>
   <button className="secondary" onClick={()=>go('places')}>Encontrar mi auto o mi hotel</button>
   <a className="secondary" href={helpSearch('cafeterías')} target="_blank" rel="noreferrer">Necesito descansar</a>
   <a className="secondary" href={helpSearch('baños públicos')} target="_blank" rel="noreferrer">Buscar un baño</a>
