@@ -8,7 +8,7 @@ type Page='home'|'tour'|'camera'|'story'|'help'|'places';
 function PermissionHelp({kind='location'}:{kind?:'location'|'camera'}){
  const name=kind==='location'?'Ubicación':'Cámara';
  return <details className="guide-details permission-help">
-  <summary>Necesito ayuda</summary>
+  <summary>{kind==='location'?'Ayuda con la ubicación':'Ayuda con la cámara'}</summary>
   <ol>
    <li>Tocá el símbolo de ajustes junto a la dirección de esta página.</li>
    <li>Buscá <strong>Permisos</strong>.</li>
@@ -24,7 +24,7 @@ function storePreference(key:string,value:string){try{localStorage.setItem(key,v
 function initialDay():8|9{return readPreference('colonia-day')==='9'?9:8;}
 function initialStop(){const d=initialDay(),n=Number(readPreference('colonia-stop'));return stops.some(s=>s.id===n&&s.day===d)?n:stops.find(s=>s.day===d)!.id;}
 export default function App(){
-const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[paused,setPaused]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
+const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[paused,setPaused]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialReturn,setTutorialReturn]=useState<'home'|'help'|'tour'>('home'),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
 const parking=useParking();
 const titleRef=useRef<HTMLHeadingElement>(null),speechVersion=useRef(0);
 const firstRender=useRef(true);
@@ -42,7 +42,7 @@ function haltAudio(){
  speech.current=null;setPlaying(false);setPaused(false);
 }
 function requestGps(){storePreference('colonia-location-skipped','false');setGps('Buscando tu ubicación…');setGpsState('locating');setGpsEnabled(true);setGpsAttempt(v=>v+1);}
-function finishTutorial(skip=false){storePreference('colonia-permissions-intro-v1','seen');if(skip){storePreference('colonia-location-skipped','true');setGpsEnabled(false);setPos(null);setGpsState('idle');setGps('Ubicación desactivada');}else storePreference('colonia-location-skipped','false');setTutorialOpen(false);setPage('home');window.scrollTo(0,0);}
+function finishTutorial(skip=false){storePreference('colonia-permissions-intro-v1','seen');if(skip){storePreference('colonia-location-skipped','true');setGpsEnabled(false);setPos(null);setGpsState('idle');setGps('Ubicación desactivada');}else storePreference('colonia-location-skipped','false');setTutorialOpen(false);setPage(tutorialReturn);window.scrollTo(0,0);}
 function requestCamera(){setCameraRequested(true);setCameraAttempt(v=>v+1);}
 function go(next:Page){
  haltAudio();setAudioError('');
@@ -149,9 +149,8 @@ if(tutorialOpen)return <main className={'guide onboarding'+(large?' large':'')} 
    <button className="primary hero-action" onClick={()=>finishTutorial()}>Entrar al paseo</button>
   </>:<>
    <p>Activá tu ubicación para que podamos guiarte.</p>
-   <p>Cuando aparezca el aviso, elegí <strong>Preciso</strong> y <strong>Para siempre</strong>, si aparecen. Después tocá <strong>Permitir</strong>.</p>
+   <p>En el aviso, elegí <strong>Preciso</strong> y <strong>Para siempre</strong> si aparecen. Tocá <strong>Permitir</strong>.</p>
    <button className="primary hero-action" disabled={gpsState==='locating'} onClick={requestGps}>{gpsState==='locating'?'Buscando ubicación…':gpsState==='denied'||gpsState==='error'?'Reintentar':'Activar mi ubicación'}</button>
-   {gpsState==='locating'&&<p role="status">Un momento…</p>}
    {(gpsState==='denied'||gpsState==='error')&&<><p className="note" role="status">No pudimos encontrar tu ubicación.</p><PermissionHelp/></>}
    <button className="secondary" onClick={()=>finishTutorial(true)}>Continuar sin ubicación</button>
   </>}
@@ -169,8 +168,8 @@ return <main className={'guide'+(large?' large':'')}>
   <div className="welcome"><div className="hero welcome-art" style={{padding:'12px 0 0'}}><svg viewBox="0 0 320 160" aria-hidden="true"><g fill="none" stroke="#28483f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 139Q50 130 82 139T155 139T230 139T313 139M128 130L140 50H180L192 130M135 50H185V42H135ZM145 42V20H175V42M141 20L160 6L180 20M155 130V106H169V130M152 70H168V82H152ZM26 132V91L59 69L92 91V132M23 92H95M45 132V110H59V132M208 132V83L240 60L274 83V132M205 84H278M233 132V108H248V132M281 130V104H310V130"/><path d="M15 148L305 148M35 155L90 155M111 155L175 155M220 155L280 155" opacity=".45"/></g></svg></div><p className="eyebrow">BARRIO HISTÓRICO · URUGUAY</p><h1 ref={titleRef} tabIndex={-1}>Colonia a tu ritmo</h1><p>Un paseo para descubrir, escuchar y disfrutar sin apuro.</p></div>
   <h2>¿Qué día quieren recorrer?</h2>
   {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <button key={d} className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>;})}
-  <section className="utility home-utility"><h2>Antes de salir</h2>{parking.parked?<a className="primary" href={coordinateDirections(parking.parked.lat,parking.parked.lng)} target="_blank" rel="noreferrer">Volver a mi auto</a>:<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}<button className="secondary" onClick={()=>go('places')}>Mi auto y mi hotel</button></section>
-  <button className="text-size" onClick={()=>setLarge(v=>!v)} aria-pressed={large}>{large?'Usar texto normal':'Aumentar tamaño del texto'}</button>
+  {!parking.parked&&<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}
+  
  </>}
  {page==='tour'&&<>
   <p className="eyebrow">{day} de diciembre · Parada {route.findIndex(s=>s.id===id)+1} de {route.length}</p>
@@ -178,51 +177,49 @@ return <main className={'guide'+(large?' large':'')}>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
   {gpsState==='idle'||gpsState==='denied'||gpsState==='error'?<section className="location-warning" aria-label="Activar ubicación">
    <h2 role="status"><span aria-hidden="true">⚠ </span>{gpsState==='idle'?'Ubicación desactivada':'Ubicación no disponible'}</h2>
-   <p>Activala para que podamos guiarte y avisarte cuando llegues.</p><p>Si aparece el aviso, elegí <strong>Preciso</strong> y <strong>Para siempre</strong>. Tocá <strong>Permitir</strong>.</p>
-   <button className="location-action" onClick={requestGps}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>
-   {gpsState==='denied'&&<PermissionHelp/>}
+   <p>Activala para recibir avisos al llegar.</p>
+   <button className="location-action" onClick={()=>{setTutorialReturn('tour');setTutorialOpen(true);window.scrollTo(0,0);}}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>
   </section>:<div className={'gps-summary'+(near?' arrived':'')}>
    <span role="status">{near?'Estás cerca del monumento':gpsState==='active'?'Ubicación activa':gps}</span>
    {gpsState==='active'&&meters!==null&&!near&&<strong>{Math.round(meters)} m en línea recta (aprox.)</strong>}
    {gpsState==='active'&&livePos&&livePos.accuracy>40&&<small>La ubicación es poco precisa. Confirmá el lugar con la foto.</small>}
   </div>}
   <section className="next-action" aria-label="Qué hacer ahora">
-   <p className="next-label">{near?'¿Ya lo encontraste?':'Qué hacer ahora'}</p>
+   
    {near?<><button className="primary hero-action" onClick={()=>openStory(id)}>▶ Escuchar historia</button><a className="secondary" href={directions(stop)} target="_blank" rel="noreferrer">Cómo llegar</a></>:<><a className={gpsState==='idle'||gpsState==='denied'||gpsState==='error'?'secondary hero-action':'primary hero-action'} href={directions(stop)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar historia</button></>}
   </section>
   <section className="reference"><h2>Así se ve el lugar</h2><StopPhoto key={stop.id} stop={stop}/><p>Buscá {stop.landmark}.</p>{stop.note&&<p className="note">{stop.note}</p>}<button className="secondary" onClick={()=>openCamera(id)}>Explorar con la cámara (opcional)</button></section>
   {proximity.nearby.some(s=>s.id!==id)&&<aside className="arrival" aria-label="Otras paradas cercanas"><strong>También estás cerca de:</strong>{proximity.nearby.filter(s=>s.id!==id).map(s=><button key={s.id} className="arrival-link" onClick={()=>openStory(s.id)}>{s.name} · Escuchar historia</button>)}</aside>}
   <button className="secondary" aria-expanded={mapOpen} aria-controls={mapOpen?'tour-map-panel':undefined} onClick={()=>setMapOpen(v=>!v)}>{mapOpen?'Ocultar mapa':'Ver mapa del paseo'} <span aria-hidden="true">{mapOpen?'−':'+'}</span></button>
-  {mapOpen&&<section id="tour-map-panel"><TourMap stops={route} selected={id} position={livePos} onSelect={n=>{selectStop(n);window.scrollTo(0,0);}} parked={parking.parked}/><p className="muted">Para recibir indicaciones a pie, usá Cómo llegar.</p></section>}
-  <h2>Paradas del día</h2>
-  <StopCards route={route} selected={id} position={livePos} visited={visited} onSelect={selectStop} onStory={openStory} onCamera={openCamera}/>
+  {mapOpen&&<section id="tour-map-panel"><TourMap stops={route} selected={id} position={livePos} onSelect={n=>{selectStop(n);window.scrollTo(0,0);}} parked={parking.parked}/></section>}
+  <details className="guide-details"><summary>Paradas del día</summary>
+  <StopCards route={route} selected={id} position={livePos} visited={visited} onSelect={n=>{selectStop(n);window.scrollTo(0,0);}}/></details>
   {!dayDone&&<button className="secondary" onClick={skipStop}>Dejar esta parada para después</button>}
-  <button className="secondary" onClick={()=>go('home')}>Elegir otro día</button>
  </>}
  {page==='camera'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
-  <h1 ref={titleRef} tabIndex={-1}>{cameraRequested?'Apuntá hacia '+stop.landmark:'Explorar con la cámara'}</h1>{cameraRequested&&<p>Detenete antes de usar la cámara.</p>}
-  <button className="primary" onClick={()=>openStory(id)}>▶ Escuchar sin cámara</button>
-  {!cameraRequested?<section className="utility permission-intro"><h2>Activar la cámara</h2><p>Cuando el celular te pregunte, tocá <strong>Permitir</strong>.</p><button className="primary" onClick={requestCamera}>Activar cámara</button></section>:<>
-  <div className="camera"><video ref={video} muted playsInline autoPlay/><div className="frame" aria-hidden="true"/></div>
-  <p role="status">{cameraError||(aligned?'Orientación aproximada correcta.':cameraReady?'Cámara activa. Alineá el monumento en el centro.':'Iniciando cámara…')}</p>
-  {cameraError&&<><PermissionHelp kind="camera"/><button className="secondary" onClick={requestCamera}>Reintentar cámara</button></>}
-  {cameraReady&&<button className="secondary" onClick={enableCompass}>{auto?'Audio al apuntar activado':'Activar audio al apuntar'}</button>}
+  <h1 ref={titleRef} tabIndex={-1}>{cameraRequested?'Apuntá hacia '+stop.landmark:'Explorar con la cámara'}</h1>
+  {!cameraRequested?<><p>Cuando el celular te pregunte, tocá <strong>Permitir</strong>.</p><button className="primary" onClick={requestCamera}>Activar cámara</button></>:<>
+   {!cameraError&&<p>Detenete antes de usar la cámara.</p>}
+   <div className="camera" hidden={!!cameraError}><video ref={video} muted playsInline autoPlay/><div className="frame" aria-hidden="true"/></div>
+   <p role="status">{cameraError||(aligned?'Estás apuntando al lugar.':cameraReady?'Apuntá al monumento.':'Abriendo cámara…')}</p>
+   {cameraError&&<><button className="primary" onClick={requestCamera}>Reintentar cámara</button><PermissionHelp kind="camera"/></>}
+   {cameraReady&&!cameraError&&<button className="primary" disabled={auto} onClick={enableCompass}>{auto?'Audio al apuntar activado':'Activar audio al apuntar'}</button>}
+   {auto&&!cameraError&&<p className="muted">{heading===null?'Si no funciona, tocá Escuchar sin cámara.':'La dirección es aproximada.'}</p>}
   </>}
-  {auto&&<p className="muted">{heading===null?'No hay datos de brújula; podés escuchar sin cámara.':'La orientación indica una dirección aproximada, no reconoce el monumento.'}</p>}
+  <button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar sin cámara</button>
  </>}
  {page==='story'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
   <p className="eyebrow">Historia · Parada {route.findIndex(s=>s.id===id)+1} de {route.length}</p>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
-  <div className="audio accessible-player"><p role="status">{playing?(paused?'Audio en pausa':'Escuchando la historia'):'Historia lista para escuchar'}</p>
+  <div className="audio accessible-player">
    <button className="primary hero-action" onClick={toggleAudio}>{playing?(paused?'▶ Continuar audio':'Ⅱ Pausar audio'):'▶ Escuchar historia'}</button>
    <button className="secondary" onClick={()=>speak()}>↻ Repetir desde el inicio</button>
   </div>
   {audioError&&<p role="status" className="note">{audioError}</p>}
-  <button className="primary hero-action" onClick={complete}>✓ {remainingAfterCurrent?'Marcar visitada y continuar':'Marcar visitada y terminar'}</button>
-  <section className="reference"><StopPhoto key={stop.id} stop={stop}/>{stop.note&&<p className="note">{stop.note}</p>}</section>
-  <details className="guide-details"><summary>Leer la historia completa</summary><p className="story">{stop.story}</p><a className="source" href={stop.source} target="_blank" rel="noreferrer">Fuente histórica</a></details>
+  <button className={playing?'secondary hero-action':'primary hero-action'} onClick={complete}>✓ {remainingAfterCurrent?'Marcar visitada y continuar':'Marcar visitada y terminar'}</button>
+  <details className="guide-details" open={audioError?true:undefined}><summary>Leer la historia completa</summary><p className="story">{stop.story}</p>{stop.note&&<p className="note">{stop.note}</p>}<StopPhoto key={stop.id} stop={stop}/><a className="source" href={stop.source} target="_blank" rel="noreferrer">Fuente histórica</a></details>
  </>}
  {page==='places'&&<>
   <button className="back-link" onClick={()=>go(returnPage)}>← Volver {returnPage==='home'?'al inicio':'al paseo'}</button>
@@ -235,12 +232,15 @@ return <main className={'guide'+(large?' large':'')}>
   <button className="back-link" onClick={()=>go(returnPage)}>← Volver {returnPage==='home'?'al inicio':'al paseo'}</button>
   <h1 ref={titleRef} tabIndex={-1}>¿Qué necesitás?</h1>
   <a className="primary" href={directions(stop)} target="_blank" rel="noreferrer">Me perdí · llegar a {stop.name}</a>
-  {parking.parked?<a className="secondary" href={coordinateDirections(parking.parked.lat,parking.parked.lng)} target="_blank" rel="noreferrer">Volver a mi auto</a>:<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}
-  <a className="secondary" href={hotelDirections('driving')} target="_blank" rel="noreferrer">Volver a mi hotel</a>
+  <button className="secondary" onClick={()=>go('places')}>Encontrar mi auto o mi hotel</button>
   <a className="secondary" href={helpSearch('cafeterías')} target="_blank" rel="noreferrer">Necesito descansar</a>
   <a className="secondary" href={helpSearch('baños públicos')} target="_blank" rel="noreferrer">Buscar un baño</a>
   <button className="secondary" onClick={()=>setLarge(v=>!v)} aria-pressed={large}>{large?'Usar texto normal':'Aumentar tamaño del texto'}</button>
-  <section className="utility"><h2>Permisos del celular</h2><p>Si el celular pregunta por tu ubicación o cámara, podés elegir Permitir para usar estas funciones durante el paseo.</p><button className="secondary" onClick={()=>{setTutorialOpen(true);go('home');}}>Ver de nuevo cómo activar la ubicación</button><button className="secondary" onClick={requestGps}>Reintentar ubicación</button><p className="muted" role="status">{gpsState==='idle'?'Ubicación todavía no solicitada':gps}</p><PermissionHelp/><PermissionHelp kind="camera"/></section>
+  <details className="guide-details"><summary>Permisos del celular</summary>
+   <p role="status">{gpsState==='active'?'Ubicación activada':gpsState==='locating'?'Buscando ubicación…':'Ubicación desactivada'}</p>
+   <button className="secondary" onClick={()=>{setTutorialReturn('help');setTutorialOpen(true);window.scrollTo(0,0);}}>{gpsState==='active'?'Ver instrucciones de ubicación':'Activar mi ubicación'}</button>
+   <PermissionHelp kind="camera"/>
+  </details>
  </>}
  <footer>Colonia a tu ritmo · Paseo autoguiado</footer>
 </main>;
