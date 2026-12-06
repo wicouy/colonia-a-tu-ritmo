@@ -2,6 +2,7 @@ import {useState,useEffect,useRef,useMemo,Fragment} from 'react';
 import {stops,type Stop} from './stops';
 import {distance,directions,bearing,formatDistance,type Position} from './geo';
 import ConfirmButton from './Confirm';
+import {narrate} from './narrator';
 import TourMap,{LocationMap} from './Map';
 import StopCards,{useProximity,isNearby,StopPhoto} from './StopCards';
 import {useParking,ParkingPanel,hotel,hotelDirections,coordinateDirections} from './Parking';
@@ -55,9 +56,9 @@ useEffect(()=>{
 },[homeDestination]);
 const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialReturn,setTutorialReturn]=useState<'home'|'help'|'tour'|'lost'>('home'),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
 const parking=useParking();
-const titleRef=useRef<HTMLHeadingElement>(null),speechVersion=useRef(0);
+const titleRef=useRef<HTMLHeadingElement>(null),stopNarration=useRef(()=>{});
 const firstRender=useRef(true);
-const video=useRef<HTMLVideoElement>(null),speech=useRef<SpeechSynthesisUtterance|null>(null),stream=useRef<MediaStream|null>(null),fired=useRef(false);
+const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),fired=useRef(false);
 const route=useMemo(()=>stops.filter(s=>s.day===day),[day]),stop=stops.find(s=>s.id===id)??route[0];
 const livePos=gpsState==='active'?pos:null;
 const meters=livePos?distance(livePos,stop):null,near=isNearby(livePos,stop),angle=livePos?bearing(livePos,stop):null;
@@ -66,9 +67,7 @@ const stopIndex=route.findIndex(s=>s.id===id),prevStop=route[stopIndex-1],nextSt
 const proximity=useProximity(route,gpsState==='active'?pos:null,visited,!tutorialOpen&&(page==='tour'||page==='camera'||page==='story'));
 const aligned=near&&meters!==null&&meters>=8&&heading!==null&&angle!==null&&Math.abs((heading-angle+540)%360-180)<=25;
 function haltAudio(){
- speechVersion.current+=1;
- if('speechSynthesis' in window)window.speechSynthesis.cancel();
- speech.current=null;setPlaying(false);
+ stopNarration.current();stopNarration.current=()=>{};setPlaying(false);
 }
 function requestGps(){storePreference('colonia-location-skipped','false');setGps('Buscando tu ubicación…');setGpsState('locating');setGpsEnabled(true);setGpsAttempt(v=>v+1);}
 function finishTutorial(skip=false){storePreference('colonia-permissions-intro-v1','seen');if(skip){storePreference('colonia-location-skipped','true');setGpsEnabled(false);setPos(null);setGpsState('idle');setGps('Ubicación desactivada');}else storePreference('colonia-location-skipped','false');setTutorialOpen(false);setPage(tutorialReturn);window.scrollTo(0,0);}
@@ -90,18 +89,8 @@ function restart(d:8|9){
  if(d===day)setId(list[0].id);
 }
 function speak(target:Stop=stop){
- if(!('speechSynthesis' in window)){setAudioError('No se puede reproducir la voz en este navegador. Podés leer la historia.');return;}
  haltAudio();setAudioError('');
- const version=speechVersion.current,u=new SpeechSynthesisUtterance(target.story);
- u.lang='es-UY';u.rate=.87;
- const voices=window.speechSynthesis.getVoices();
- const voice=voices.find(x=>x.lang.toLowerCase()==='es-uy')??voices.find(x=>x.lang.toLowerCase()==='es-ar')??voices.find(x=>x.lang.toLowerCase().startsWith('es'));
- if(voice)u.voice=voice;
- u.onstart=()=>{if(version===speechVersion.current){setPlaying(true);}};
- u.onend=()=>{if(version===speechVersion.current){setPlaying(false);speech.current=null;}};
- u.onerror=e=>{if(version!==speechVersion.current)return;setPlaying(false);speech.current=null;if(e.error!=='canceled'&&e.error!=='interrupted')setAudioError('No se pudo reproducir. Probá de nuevo o leé la historia.');};
- speech.current=u;
- try{window.speechSynthesis.speak(u);}catch{setAudioError('No se pudo reproducir. Podés leer la historia.');}
+ stopNarration.current=narrate(target,{start:()=>setPlaying(true),end:()=>setPlaying(false),error:m=>{setPlaying(false);setAudioError(m);}});
 }
 // ponytail: stop instead of pause; speechSynthesis.pause() is ignored on many Android phones.
 function toggleAudio(){if(playing)haltAudio();else speak();}
@@ -165,7 +154,7 @@ const orient=(e:DeviceOrientationEvent)=>{const compass=(e as DeviceOrientationE
 window.addEventListener('deviceorientation',orient);window.addEventListener('deviceorientationabsolute',orient);return()=>{disposed=true;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;window.removeEventListener('deviceorientation',orient);window.removeEventListener('deviceorientationabsolute',orient);};},[page,id,cameraRequested,cameraAttempt]);
 async function enableCompass(){try{const event=window.DeviceOrientationEvent as typeof DeviceOrientationEvent&{requestPermission?:()=>Promise<string>};if(event?.requestPermission&&await event.requestPermission()!=='granted'){setCameraError('No se permitió el movimiento del celular. Podés escuchar sin apuntar.');return;}setAuto(true);if(!gpsEnabled||gpsState==='denied'||gpsState==='error')requestGps();}catch{setCameraError('No se pudo activar la brújula. Usá el botón de escuchar.');}}
 useEffect(()=>{if(page!=='camera'||!auto||!cameraReady||!aligned||fired.current)return;const timer=window.setTimeout(()=>{fired.current=true;setPage('story');window.scrollTo(0,0);speak();},1200);return()=>clearTimeout(timer);},[page,auto,cameraReady,aligned,id]);
-useEffect(()=>()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();},[]);
+useEffect(()=>()=>stopNarration.current(),[]);
 const helpSearch=(query:string)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query+' Barrio Histórico Colonia del Sacramento Uruguay');
 const remainingAfterCurrent=route.some(s=>s.id!==id&&!visited.includes(s.id));
 if(tutorialOpen)return <main className={'guide onboarding'+(large?' large':'')} style={{paddingTop:12}}>
@@ -222,6 +211,7 @@ return <main className={'guide'+(large?' large':'')}>
    <a className="primary hero-action" href={directions(stop,livePos)} target="_blank" rel="noreferrer"><Icon name="route"/>Cómo llegar caminando</a>
    <button className="secondary" onClick={()=>openStory(id)}><Icon name="play"/>Escuchar la historia</button>
   </>}
+  {(stop.minutes||stop.practical)&&<section className="facts" aria-labelledby="facts-title"><h2 id="facts-title">Bueno saber</h2><ul>{stop.minutes&&<li>Tiempo en el lugar: unos {stop.minutes} minutos.</li>}{stop.practical?.map(t=><li key={t}>{t}</li>)}</ul></section>}
   {proximity.nearby.some(s=>s.id!==id)&&<aside className="arrival" aria-label="Otras paradas cercanas"><strong>También estás cerca de:</strong>{proximity.nearby.filter(s=>s.id!==id).map(s=><button key={s.id} className="arrival-link" onClick={()=>openStory(s.id)}>{s.name} · Escuchar la historia</button>)}</aside>}
   <nav className="pager" aria-label="Cambiar de parada">
    {prevStop?<button className="secondary" onClick={()=>pickStop(prevStop.id)}><Icon name="prev"/><span className="pager-text">Anterior<small>{prevStop.name}</small></span></button>:<span/>}
@@ -258,6 +248,7 @@ return <main className={'guide'+(large?' large':'')}>
    <button className="secondary" onClick={()=>speak()}><Icon name="restart"/>Repetir desde el inicio</button>
   </div>
   {audioError&&<p role="status" className="note">{audioError}</p>}
+  {stop.look&&<section className="facts" aria-labelledby="look-title"><h2 id="look-title">Mientras escuchás, mirá</h2><ul>{stop.look.map(t=><li key={t}>{t}</li>)}</ul></section>}
   <button className={playing?'secondary hero-action':'primary hero-action'} onClick={complete}><Icon name="check"/>{remainingAfterCurrent?'Marcar visitada y continuar':'Marcar visitada y terminar'}</button>
   <details className="guide-details" open={audioError?true:undefined}><summary>Leer la historia completa</summary><p className="story">{stop.story}</p>{stop.note&&<p className="note">{stop.note}</p>}<StopPhoto key={stop.id} stop={stop}/><a className="source" href={stop.source} target="_blank" rel="noreferrer">Fuente histórica</a></details>
  </>}
