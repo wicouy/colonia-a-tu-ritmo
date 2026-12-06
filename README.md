@@ -14,7 +14,7 @@ Importar el repositorio, framework Vite, comando npm run build, salida dist. GPS
 ## MVP
 Mapa Leaflet/OSM, GPS en primer plano, enlaces de navegación a pie, diez historias narradas por Web Speech API, alternativa de lectura, cámara y disparo experimental por GPS + brújula, progreso local y ayuda. Los puntos aproximados están marcados en el dataset. No hay reconocimiento visual del monumento: la orientación no prueba identidad. La reproducción automática puede estar bloqueada por el navegador; siempre existe control manual. No se guardan ni suben imágenes o posiciones de seguimiento. La posición del auto se guarda únicamente en localStorage al solicitarlo; Google Maps recibe el destino al abrir una ruta externa. Los mapas y las rutas externas necesitan internet.
 
-Pendiente: validar compilación, dispositivos iOS/Android, precisión de las zonas de llegada, audios MP3, modo offline real, ilustraciones originales por parada y accesibilidad en campo. No se ha desplegado en Vercel.
+Pendiente: probar en dispositivos iOS/Android, precisión de las zonas de llegada, audios MP3, modo offline real, ilustraciones originales por parada y accesibilidad en campo. No se ha desplegado en Vercel.
 
 ## Fuentes
 - UNESCO: https://whc.unesco.org/en/list/747
