@@ -1,6 +1,7 @@
 import {useState,useEffect,useRef,useMemo,Fragment} from 'react';
 import {stops,type Stop} from './stops';
 import {distance,directions,bearing,formatDistance,type Position} from './geo';
+import ConfirmButton from './Confirm';
 import TourMap,{LocationMap} from './Map';
 import StopCards,{useProximity,isNearby,StopPhoto} from './StopCards';
 import {useParking,ParkingPanel,hotel,hotelDirections,coordinateDirections} from './Parking';
@@ -84,13 +85,10 @@ function choose(d:8|9){
  if(list.every(s=>visited.includes(s.id)))saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
  setId((list.find(s=>!visited.includes(s.id))??list[0]).id);setMapOpen(false);go('tour');
 }
-function restart(d:8|9,question='¿Empezar de nuevo el paseo del '+d+' de diciembre? Se borran las paradas marcadas como visitadas.'){
- if(!window.confirm(question))return false;
+function restart(d:8|9){
  const list=stops.filter(s=>s.day===d);saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
  if(d===day)setId(list[0].id);
- return true;
 }
-function finishTour(){if(restart(day,'¿Terminar el paseo? La próxima vez empieza desde la primera parada.'))go('home');}
 function speak(target:Stop=stop){
  if(!('speechSynthesis' in window)){setAudioError('No se puede reproducir la voz en este navegador. Podés leer la historia.');return;}
  haltAudio();setAudioError('');
@@ -201,7 +199,7 @@ return <main className={'guide'+(large?' large':'')}>
  {page==='home'&&<>
   <div className="welcome"><div className="hero welcome-art" style={{padding:'12px 0 0'}}>{lighthouse}</div><p className="eyebrow">BARRIO HISTÓRICO · URUGUAY</p><h1 ref={titleRef} tabIndex={-1}>Colonia a tu ritmo</h1><p>Un paseo para descubrir, escuchar y disfrutar sin apuro.</p></div>
   <h2>¿Qué día quieren recorrer?</h2>
-  {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <Fragment key={d}><button className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>{done>0&&done<list.length&&<button className="secondary" onClick={()=>restart(d)}>↻ Empezar de nuevo el {d}</button>}</Fragment>;})}
+  {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <Fragment key={d}><button className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>{done>0&&done<list.length&&<ConfirmButton question={'¿Empezar de nuevo el paseo del '+d+'? Se borran las paradas visitadas.'} yes="Sí, empezar de nuevo" onConfirm={()=>restart(d)}><Icon name="restart"/>Empezar de nuevo el {d}</ConfirmButton>}</Fragment>;})}
   {!parking.parked&&<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}
  </>}
  {page==='tour'&&<>
@@ -236,7 +234,7 @@ return <main className={'guide'+(large?' large':'')}>
   <details className="guide-details"><summary>Más opciones</summary>
    <button className="secondary" onClick={()=>openCamera(id)}>Explorar con la cámara</button>
   </details>
-  <button className="secondary" onClick={finishTour}><Icon name="stop"/>Terminar el paseo</button>
+  <ConfirmButton question="¿Terminar el paseo? La próxima vez empieza desde la primera parada." yes="Sí, terminar el paseo" no="No, seguir paseando" onConfirm={()=>{restart(day);go('home');}}><Icon name="stop"/>Terminar el paseo</ConfirmButton>
  </>}
  {page==='camera'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
