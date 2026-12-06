@@ -1,4 +1,4 @@
-import {useState,useEffect,useRef,useMemo} from 'react';
+import {useState,useEffect,useRef,useMemo,Fragment} from 'react';
 import {stops,type Stop} from './stops';
 import {distance,directions,bearing,type Position} from './geo';
 import TourMap from './Map';
@@ -25,7 +25,7 @@ function storePreference(key:string,value:string){try{localStorage.setItem(key,v
 function initialDay():8|9{return readPreference('colonia-day')==='9'?9:8;}
 function initialStop(){const d=initialDay(),n=Number(readPreference('colonia-stop'));return stops.some(s=>s.id===n&&s.day===d)?n:stops.find(s=>s.day===d)!.id;}
 export default function App(){
-const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[paused,setPaused]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialReturn,setTutorialReturn]=useState<'home'|'help'|'tour'>('home'),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
+const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialReturn,setTutorialReturn]=useState<'home'|'help'|'tour'>('home'),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
 const parking=useParking();
 const titleRef=useRef<HTMLHeadingElement>(null),speechVersion=useRef(0);
 const firstRender=useRef(true);
@@ -40,7 +40,7 @@ const aligned=near&&meters!==null&&meters>=8&&heading!==null&&angle!==null&&Math
 function haltAudio(){
  speechVersion.current+=1;
  if('speechSynthesis' in window)window.speechSynthesis.cancel();
- speech.current=null;setPlaying(false);setPaused(false);
+ speech.current=null;setPlaying(false);
 }
 function requestGps(){storePreference('colonia-location-skipped','false');setGps('Buscando tu ubicación…');setGpsState('locating');setGpsEnabled(true);setGpsAttempt(v=>v+1);}
 function finishTutorial(skip=false){storePreference('colonia-permissions-intro-v1','seen');if(skip){storePreference('colonia-location-skipped','true');setGpsEnabled(false);setPos(null);setGpsState('idle');setGps('Ubicación desactivada');}else storePreference('colonia-location-skipped','false');setTutorialOpen(false);setPage(tutorialReturn);window.scrollTo(0,0);}
@@ -51,9 +51,16 @@ function go(next:Page){
  if(next==='tour'&&!gpsEnabled&&readPreference('colonia-location-skipped')!=='true')requestGps();
  setPage(next);window.scrollTo(0,0);
 }
+function saveVisited(v:number[]){setVisited(v);storePreference('colonia-visited',JSON.stringify(v));}
 function choose(d:8|9){
  setDay(d);const list=stops.filter(s=>s.day===d);
+ if(list.every(s=>visited.includes(s.id)))saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
  setId((list.find(s=>!visited.includes(s.id))??list[0]).id);setMapOpen(false);go('tour');
+}
+function restart(d:8|9){
+ if(!window.confirm('¿Empezar de nuevo el paseo del '+d+' de diciembre? Se borran las paradas marcadas como visitadas.'))return;
+ const list=stops.filter(s=>s.day===d);saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
+ if(d===day)setId(list[0].id);
 }
 function speak(target:Stop=stop){
  if(!('speechSynthesis' in window)){setAudioError('No se puede reproducir la voz en este navegador. Podés leer la historia.');return;}
@@ -63,24 +70,18 @@ function speak(target:Stop=stop){
  const voices=window.speechSynthesis.getVoices();
  const voice=voices.find(x=>x.lang.toLowerCase()==='es-uy')??voices.find(x=>x.lang.toLowerCase()==='es-ar')??voices.find(x=>x.lang.toLowerCase().startsWith('es'));
  if(voice)u.voice=voice;
- u.onstart=()=>{if(version===speechVersion.current){setPlaying(true);setPaused(false);}};
- u.onpause=()=>{if(version===speechVersion.current)setPaused(true);};
- u.onresume=()=>{if(version===speechVersion.current)setPaused(false);};
- u.onend=()=>{if(version===speechVersion.current){setPlaying(false);setPaused(false);speech.current=null;}};
- u.onerror=e=>{if(version!==speechVersion.current)return;setPlaying(false);setPaused(false);speech.current=null;if(e.error!=='canceled'&&e.error!=='interrupted')setAudioError('No se pudo reproducir. Probá de nuevo o leé la historia.');};
+ u.onstart=()=>{if(version===speechVersion.current){setPlaying(true);}};
+ u.onend=()=>{if(version===speechVersion.current){setPlaying(false);speech.current=null;}};
+ u.onerror=e=>{if(version!==speechVersion.current)return;setPlaying(false);speech.current=null;if(e.error!=='canceled'&&e.error!=='interrupted')setAudioError('No se pudo reproducir. Probá de nuevo o leé la historia.');};
  speech.current=u;
  try{window.speechSynthesis.speak(u);}catch{setAudioError('No se pudo reproducir. Podés leer la historia.');}
 }
-function toggleAudio(){
- if(!('speechSynthesis' in window)){speak();return;}
- if(playing){if(paused){window.speechSynthesis.resume();setPaused(false);}else{window.speechSynthesis.pause();setPaused(true);}}
- else speak();
-}
+// ponytail: stop instead of pause; speechSynthesis.pause() is ignored on many Android phones.
+function toggleAudio(){if(playing)haltAudio();else speak();}
 function openStory(n:number){const target=route.find(s=>s.id===n);if(!target)return;setId(n);go('story');speak(target);}
 function openCamera(n:number){setId(n);setCameraRequested(false);setCameraReady(false);setCameraError('');setAuto(false);go('camera');}
 function complete(){
- const updated=Array.from(new Set([...visited,id]));setVisited(updated);
- storePreference('colonia-visited',JSON.stringify(updated));
+ const updated=Array.from(new Set([...visited,id]));saveVisited(updated);
  const i=route.findIndex(s=>s.id===id);
  const next=route.slice(i+1).find(s=>!updated.includes(s.id))??route.find(s=>!updated.includes(s.id));
  if(next){setId(next.id);go('tour');}else go('home');
@@ -167,7 +168,7 @@ return <main className={'guide'+(large?' large':'')}>
  {page==='home'&&<>
   <div className="welcome"><div className="hero welcome-art" style={{padding:'12px 0 0'}}>{lighthouse}</div><p className="eyebrow">BARRIO HISTÓRICO · URUGUAY</p><h1 ref={titleRef} tabIndex={-1}>Colonia a tu ritmo</h1><p>Un paseo para descubrir, escuchar y disfrutar sin apuro.</p></div>
   <h2>¿Qué día quieren recorrer?</h2>
-  {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <button key={d} className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>;})}
+  {([8,9] as const).map(d=>{const list=stops.filter(s=>s.day===d),done=list.filter(s=>visited.includes(s.id)).length;return <Fragment key={d}><button className={'day'+(d===9?' blue':'')} onClick={()=>choose(d)}><strong>{d} de diciembre</strong><span>{d===8?'Historia colonial':'Cultura y arquitectura'}</span><small>{done} de {list.length} paradas visitadas{done===list.length?' · Paseo completo':''}</small><span className="day-action">{done===0?'Comenzar paseo':done===list.length?'Volver a recorrer':'Continuar paseo'} →</span></button>{done>0&&done<list.length&&<button className="secondary" onClick={()=>restart(d)}>↻ Empezar de nuevo el {d}</button>}</Fragment>;})}
   {!parking.parked&&<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}
   <button className="secondary" onClick={()=>setLarge(v=>!v)} aria-pressed={large}>{large?'Aa Usar letra normal':'Aa Agrandar la letra'}</button>
  </>}
@@ -195,6 +196,8 @@ return <main className={'guide'+(large?' large':'')}>
   <details className="guide-details"><summary>Paradas del día</summary>
   <StopCards route={route} selected={id} position={livePos} visited={visited} onSelect={n=>{setId(n);window.scrollTo(0,0);}}/></details>
   {!dayDone&&<button className="secondary" onClick={skipStop}>Dejar esta parada para después</button>}
+  <button className="secondary" onClick={()=>go('home')}>■ Terminar por hoy</button>
+  {completed>0&&<button className="secondary" onClick={()=>restart(day)}>↻ Empezar el paseo de nuevo</button>}
  </>}
  {page==='camera'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
@@ -214,7 +217,7 @@ return <main className={'guide'+(large?' large':'')}>
   <p className="eyebrow">Historia · Parada {route.findIndex(s=>s.id===id)+1} de {route.length}</p>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
   <div className="audio accessible-player">
-   <button className="primary hero-action" onClick={toggleAudio}>{playing?(paused?'▶ Continuar audio':'Ⅱ Pausar audio'):'▶ Escuchar historia'}</button>
+   <button className="primary hero-action" onClick={toggleAudio}>{playing?'■ Detener audio':'▶ Escuchar historia'}</button>
    <button className="secondary" onClick={()=>speak()}>↻ Repetir desde el inicio</button>
   </div>
   {audioError&&<p role="status" className="note">{audioError}</p>}
