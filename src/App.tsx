@@ -24,7 +24,19 @@ function readPreference(key:string){try{return localStorage.getItem(key);}catch{
 function storePreference(key:string,value:string){try{localStorage.setItem(key,value);}catch{}}
 function initialDay():8|9{return readPreference('colonia-day')==='9'?9:8;}
 function initialStop(){const d=initialDay(),n=Number(readPreference('colonia-stop'));return stops.some(s=>s.id===n&&s.day===d)?n:stops.find(s=>s.day===d)!.id;}
+function readHomeDestination(){
+ const fromLink=new URLSearchParams(window.location.hash.slice(1)).get('casa')?.trim();
+ return fromLink&&fromLink.length<=240?fromLink:readPreference('colonia-home-destination')||'';
+}
 export default function App(){
+const [homeDestination]=useState(readHomeDestination);
+useEffect(()=>{
+ const params=new URLSearchParams(window.location.hash.slice(1));
+ if(!params.has('casa'))return;
+ if(homeDestination)storePreference('colonia-home-destination',homeDestination);
+ params.delete('casa');
+ window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search+(params.size?'#'+params.toString():''));
+},[homeDestination]);
 const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[paused,setPaused]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialReturn,setTutorialReturn]=useState<'home'|'help'|'tour'|'lost'>('home'),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
 const parking=useParking();
 const titleRef=useRef<HTMLHeadingElement>(null),speechVersion=useRef(0);
@@ -164,6 +176,7 @@ return <main className={'guide'+(large?' large':'')}>
   <button className="nav-item" aria-current={page==='places'?'page':undefined} onClick={()=>go('places')}><span aria-hidden="true">🚗</span>Auto y hotel</button>
   <button className="nav-item" aria-current={page==='help'||page==='lost'?'page':undefined} onClick={()=>go('help')}><span aria-hidden="true">❓</span>Ayuda</button>
   <a className="nav-item arrival-nav" href={'https://waze.com/ul?'+new URLSearchParams({ll:hotel.lat+','+hotel.lng,navigate:'yes',utm_source:'colonia-a-tu-ritmo'}).toString()} aria-label="Llegar a Colonia: abrir Waze hacia el hotel Dazzler desde tu ubicación"><span aria-hidden="true">🛣️</span>Llegar a Colonia</a>
+  <a className="nav-item arrival-nav" href={'https://waze.com/ul?'+new URLSearchParams({...homeDestination?{q:homeDestination}:{favorite:'home'},navigate:'yes',utm_source:'colonia-a-tu-ritmo'}).toString()} aria-label="Volver a casa en Waze"><span aria-hidden="true">🏠</span>Volver a casa</a>
  </nav></header>
  {page==='home'&&<>
   <div className="welcome"><div className="hero welcome-art" style={{padding:'12px 0 0'}}>{lighthouse}</div><p className="eyebrow">BARRIO HISTÓRICO · URUGUAY</p><h1 ref={titleRef} tabIndex={-1}>Colonia a tu ritmo</h1><p>Un paseo para descubrir, escuchar y disfrutar sin apuro.</p></div>
