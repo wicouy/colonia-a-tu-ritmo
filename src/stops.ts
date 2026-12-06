@@ -1,4 +1,4 @@
-export type Stop = { id:number; day:8|9; name:string; lat:number; lng:number; landmark:string; story:string; note?:string; approximate?:boolean; source:string; };
+export type Stop = { id:number; day:8|9; name:string; lat:number; lng:number; landmark:string; story:string; note?:string; approximate?:boolean; source:string; audio?:string; look?:string[]; practical?:string[]; minutes?:number; };
 const unesco='https://whc.unesco.org/en/list/747';
 export const stops: Stop[] = [
 {id:1,day:8,name:'Portón de Campo',lat:-34.4727,lng:-57.85045,landmark:'el arco de piedra y el puente de madera',story:'Bienvenidos a Colonia. En 1680 los portugueses fundaron aquí un asentamiento que disputaron con España durante décadas. Miren el portón: marca el paso entre la ciudad fortificada y el territorio exterior. El foso y el puente recuerdan que entrar en la ciudad no siempre fue tan sencillo como hoy. Observen la piedra y piensen en cuántas generaciones cruzaron este mismo lugar. El barrio histórico es Patrimonio Mundial desde 1995.',source:unesco},
