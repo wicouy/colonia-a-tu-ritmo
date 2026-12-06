@@ -176,16 +176,19 @@ return <main className={'guide'+(large?' large':'')}>
   <p className="eyebrow">{day} de diciembre · Parada {route.findIndex(s=>s.id===id)+1} de {route.length}</p>
   <div className="progress-row"><progress aria-label="Paradas visitadas" value={completed} max={route.length}/><span>{completed}/{route.length} visitadas</span></div>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
-  <div className={'gps-summary'+(near?' arrived':'')}>
+  {gpsState==='idle'||gpsState==='denied'||gpsState==='error'?<section className="location-warning" aria-label="Activar ubicación">
+   <h2 role="status"><span aria-hidden="true">⚠ </span>{gpsState==='idle'?'Ubicación desactivada':'Ubicación no disponible'}</h2>
+   <p>Activala para que podamos guiarte y avisarte cuando llegues.</p>
+   <button className="location-action" onClick={requestGps}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>
+   {gpsState==='denied'&&<PermissionHelp/>}
+  </section>:<div className={'gps-summary'+(near?' arrived':'')}>
    <span role="status">{near?'Estás cerca del monumento':gpsState==='active'?'Ubicación activa':gps}</span>
    {gpsState==='active'&&meters!==null&&!near&&<strong>{Math.round(meters)} m en línea recta (aprox.)</strong>}
    {gpsState==='active'&&livePos&&livePos.accuracy>40&&<small>La ubicación es poco precisa. Confirmá el lugar con la foto.</small>}
-  </div>
-  {gpsState==='denied'&&<><p className="note">No pudimos acceder a tu ubicación. Podés seguir escuchando las historias.</p><PermissionHelp/></>}
-  {(gpsState==='denied'||gpsState==='error'||gpsState==='idle')&&<button className="secondary" onClick={requestGps}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>}
+  </div>}
   <section className="next-action" aria-label="Qué hacer ahora">
    <p className="next-label">{near?'¿Ya lo encontraste?':'Qué hacer ahora'}</p>
-   {near?<><button className="primary hero-action" onClick={()=>openStory(id)}>▶ Escuchar historia</button><a className="secondary" href={directions(stop)} target="_blank" rel="noreferrer">Cómo llegar</a></>:<><a className="primary hero-action" href={directions(stop)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar historia</button></>}
+   {near?<><button className="primary hero-action" onClick={()=>openStory(id)}>▶ Escuchar historia</button><a className="secondary" href={directions(stop)} target="_blank" rel="noreferrer">Cómo llegar</a></>:<><a className={gpsState==='idle'||gpsState==='denied'||gpsState==='error'?'secondary hero-action':'primary hero-action'} href={directions(stop)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar historia</button></>}
   </section>
   <section className="reference"><h2>Así se ve el lugar</h2><StopPhoto key={stop.id} stop={stop}/><p>Buscá {stop.landmark}.</p>{stop.note&&<p className="note">{stop.note}</p>}<button className="secondary" onClick={()=>openCamera(id)}>Explorar con la cámara (opcional)</button></section>
   {proximity.nearby.some(s=>s.id!==id)&&<aside className="arrival" aria-label="Otras paradas cercanas"><strong>También estás cerca de:</strong>{proximity.nearby.filter(s=>s.id!==id).map(s=><button key={s.id} className="arrival-link" onClick={()=>openStory(s.id)}>{s.name} · Escuchar historia</button>)}</aside>}
