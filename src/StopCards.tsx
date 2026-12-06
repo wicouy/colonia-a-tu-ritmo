@@ -101,12 +101,12 @@ export function useProximity(route:Stop[],position:Position|null,visited:number[
  },[route,position,visited,enabled,visible]);
  return {nearby,announcement};
 }
-function StopPhoto({stop}:{stop:Stop}){
+export function StopPhoto({stop}:{stop:Stop}){
  const photo=photos.find(p=>p.id===stop.id);
  const [failed,setFailed]=useState(false);
  if(!photo)return null;
  return <figure className="stop-photo">
- {failed?<p className="note">No se pudo cargar la fotografía. <a href={photo.source} target="_blank" rel="noreferrer">Ver foto original</a></p>:<img src={photo.url} alt={'Fotografía de referencia: '+stop.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>}
+ {failed?<p className="note">No se pudo cargar la fotografía. <a href={photo.source} target="_blank" rel="noreferrer">Ver foto original</a></p>:<img src={photo.url} alt={stop.name+': '+stop.landmark} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>}
  <figcaption>Foto: <a href={photo.source} target="_blank" rel="noreferrer">{photo.author} / Wikimedia Commons</a> · <a href={'https://creativecommons.org/licenses/'+photo.license+'/'} target="_blank" rel="noreferrer">{'CC '+photo.license.toUpperCase().replace('/',' ')}</a></figcaption>
  </figure>;
 }
@@ -116,11 +116,11 @@ export default function StopCards({route,selected,position,visited,onSelect,onSt
  const open=expanded===s.id,done=visited.includes(s.id),close=isNearby(position,s);
  const meters=position?distance(position,s):null;
  return <li key={s.id} className={'stop-card'+(selected===s.id?' selected':'')+(close&&!done?' nearby':'')}>
- <button className="stop-toggle" aria-expanded={open} aria-controls={'stop-details-'+s.id} onClick={()=>{setExpanded(open?null:s.id);if(!open)onSelect(s.id);}}>
+ <button className="stop-toggle" aria-expanded={open} aria-controls={open?'stop-details-'+s.id:undefined} onClick={()=>{setExpanded(open?null:s.id);if(!open)onSelect(s.id);}}>
  <span className="stop-number" aria-label={done?'Visitada':'Parada '+s.id}>{done?'✓':s.id}</span>
- <span className="stop-heading"><strong>{s.name}</strong><small>{done?'Visitada':close?'Estás cerca · menos de 50 m':meters!==null?'A '+Math.round(meters)+' m aprox.':'Ver foto y detalles'}</small></span><span aria-hidden="true" className="stop-chevron">{open?'−':'+'}</span>
+ <span className="stop-heading"><strong>{s.name}</strong><small>{done?'Visitada':close?'Estás cerca · menos de 50 m':meters!==null?'A '+Math.round(meters)+' m en línea recta':'Ver foto y detalles'}</small></span><span aria-hidden="true" className="stop-chevron">{open?'−':'+'}</span>
  </button>
- {open&&<div id={'stop-details-'+s.id} className="stop-details"><StopPhoto stop={s}/><p><strong>Buscá:</strong> {s.landmark}.</p>{s.note&&<p className="note">{s.note}</p>}<a className="primary" href={directions(s)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>onStory(s.id)}>▶ Escuchar historia</button><button className="secondary" onClick={()=>onCamera(s.id)}>Usar la cámara</button></div>}
+ {open&&<div id={'stop-details-'+s.id} className="stop-details"><StopPhoto stop={s}/><p><strong>Buscá:</strong> {s.landmark}.</p>{s.note&&<p className="note">{s.note}</p>}<a className="primary" href={directions(s)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>onStory(s.id)}>▶ Escuchar historia</button><button className="secondary" onClick={()=>onCamera(s.id)}>Explorar con la cámara (opcional)</button></div>}
  </li>;
  })}</ol>;
 }
