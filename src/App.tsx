@@ -204,7 +204,6 @@ return <main className={'guide'+(large?' large':'')}>
   <StopPhoto key={stop.id} stop={stop}/>
   <p className="look">Buscá {stop.landmark}.</p>
   {stop.note&&<p className="note">{stop.note}</p>}
-  {(stop.minutes||stop.practical)&&<section className="facts" aria-labelledby="facts-title"><h2 id="facts-title">Bueno saber</h2><ul>{stop.minutes&&<li>Tiempo en el lugar: unos {stop.minutes} minutos.</li>}{stop.practical?.map(t=><li key={t}>{t}</li>)}</ul></section>}
   {near?<>
    <button className="primary hero-action" onClick={()=>openStory(id)}><Icon name="play"/>Escuchar la historia</button>
    <a className="secondary" href={directions(stop,livePos)} target="_blank" rel="noreferrer"><Icon name="route"/>Cómo llegar</a>
@@ -212,6 +211,7 @@ return <main className={'guide'+(large?' large':'')}>
    <a className="primary hero-action" href={directions(stop,livePos)} target="_blank" rel="noreferrer"><Icon name="route"/>Cómo llegar caminando</a>
    <button className="secondary" onClick={()=>openStory(id)}><Icon name="play"/>Escuchar la historia</button>
   </>}
+  {(stop.minutes||stop.practical)&&<section className="facts" aria-labelledby="facts-title"><h2 id="facts-title">Bueno saber</h2><ul>{stop.minutes&&<li>Tiempo en el lugar: unos {stop.minutes} minutos.</li>}{stop.practical?.map(t=><li key={t}>{t}</li>)}</ul></section>}
   {proximity.nearby.some(s=>s.id!==id)&&<aside className="arrival" aria-label="Otras paradas cercanas"><strong>También estás cerca de:</strong>{proximity.nearby.filter(s=>s.id!==id).map(s=><button key={s.id} className="arrival-link" onClick={()=>openStory(s.id)}>{s.name} · Escuchar la historia</button>)}</aside>}
   <nav className="pager" aria-label="Cambiar de parada">
    {prevStop?<button className="secondary" onClick={()=>pickStop(prevStop.id)}><Icon name="prev"/><span className="pager-text">Anterior<small>{prevStop.name}</small></span></button>:<span/>}
