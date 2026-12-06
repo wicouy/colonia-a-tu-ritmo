@@ -192,6 +192,9 @@ return <main className={'guide'+(large?' large':'')}>
   {!parking.parked&&<button className="secondary" onClick={()=>go('places')}>Guardar dónde dejé el auto</button>}
  </>}
  {page==='tour'&&<>
+  <ol className="stepper" aria-label={'Las '+route.length+' paradas de este paseo'}>
+   {route.map((s,i)=>{const done=visited.includes(s.id),current=s.id===id;return <li key={s.id}><button className={'step-dot'+(done?' done':'')+(current?' current':'')} aria-current={current?'step':undefined} aria-label={'Parada '+(i+1)+': '+s.name+(done?', visitada':'')} onClick={()=>pickStop(s.id)}>{done&&!current?<Icon name="check"/>:i+1}</button></li>;})}
+  </ol>
   <p className="step">Parada {stopIndex+1} de {route.length}{visited.includes(id)?' · Ya la visitaste':''}</p>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
   {gpsState==='idle'||gpsState==='denied'||gpsState==='error'?<div className="where where-off">

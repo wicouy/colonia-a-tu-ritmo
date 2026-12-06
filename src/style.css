@@ -80,3 +80,15 @@ header{flex-wrap:wrap;gap:4px}.utility{border:1px solid #aeb8ac;background:#fffd
 .facts ul{margin:0;padding-left:1.2em}
 .facts li{margin:6px 0;padding-left:2px}
 .facts li::marker{color:#467d42}
+
+/* Stop stepper: the whole walk at a glance. */
+.stepper{position:relative;display:flex;justify-content:space-between;list-style:none;padding:0;margin:16px 0 0}
+.stepper::before{content:"";position:absolute;left:24px;right:24px;top:50%;height:3px;background:#c9cfc3;transform:translateY(-50%)}
+.stepper li{position:relative}
+.step-dot{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2px solid #74877e;background:#fffdf7;color:#28483f;font:inherit;font-weight:700;cursor:pointer}
+.step-dot .icon{width:24px;height:24px;stroke-width:3}
+.step-dot.done{background:#dcebd3;border-color:#467d42;color:#2f5e2c}
+.step-dot.current{background:#28483f;border-color:#28483f;color:#fff;transform:scale(1.12)}
+.step-dot:focus-visible{outline:3px solid #1763a0;outline-offset:3px}
+.stepper+.step{margin-top:10px}
+@media(max-width:360px){.step-dot{width:42px;height:42px}.stepper::before{left:21px;right:21px}}
