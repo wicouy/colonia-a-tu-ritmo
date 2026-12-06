@@ -100,18 +100,17 @@ export function ParkingPanel({parking:p}:{parking:ReturnType<typeof useParking>}
  const newPhoto=useRef<HTMLInputElement>(null),extraPhoto=useRef<HTMLInputElement>(null);
  return <section className="utility parking-panel"><h2>¿Dónde dejé el auto?</h2>
  <input ref={newPhoto} type="file" accept="image/*" capture="environment" hidden disabled={p.busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void p.save(file);}}/>
- {!p.parked?<><p>Estacioná, sacale una foto al auto y guardamos automáticamente el lugar. Quedate junto al vehículo hasta que aparezca la confirmación.</p>
+ {!p.parked?<><p>Sacale una foto al auto. Quedate junto a él hasta que aparezca la confirmación.</p>
  <button className="primary" disabled={p.busy} onClick={()=>newPhoto.current?.click()}>{p.busy?'Guardando…':'📷 Sacarle una foto al auto'}</button>
  {p.hasRetryPhoto&&<button className="secondary" disabled={p.busy} onClick={p.retry}>Reintentar con la foto</button>}
  <button className="secondary" disabled={p.busy} onClick={()=>void p.save()}>📍 Guardar sin foto</button>
  </>:<>
- <p className="status">✓ Tu auto está marcado</p>
+ <p className="status">✓ Tu auto está marcado</p><a className="primary" href={coordinateDirections(p.parked.lat,p.parked.lng)} target="_blank" rel="noreferrer">➜ Volver a mi auto</a>
  {p.parked.photo&&<img className="parking-photo" src={p.parked.photo} alt="Foto del lugar donde estacionaste"/>}
  {p.parked.address?<p><strong>Dirección aproximada:</strong><br/>{p.parked.address}</p>:<p className="muted">{p.busy?'Buscando los detalles del lugar…':'GPS guardado. Dirección no disponible.'}</p>}
  {p.parked.place&&p.parked.place!==p.parked.address&&<p><strong>Lugar cercano:</strong> {p.parked.place}</p>}
  {p.parked.note&&<p><strong>Referencia:</strong> {p.parked.note}</p>}
- <a className="primary" href={coordinateDirections(p.parked.lat,p.parked.lng)} target="_blank" rel="noreferrer">➜ Volver a mi auto</a>
- <p className="muted">Guardado: {new Date(p.parked.savedAt).toLocaleString('es-UY',{dateStyle:'short',timeStyle:'short'})} · Precisión GPS: ±{Math.ceil(p.parked.accuracy)} m</p>
+ <details className="parking-options"><summary>Datos del estacionamiento</summary><p className="muted">Guardado: {new Date(p.parked.savedAt).toLocaleString('es-UY',{dateStyle:'short',timeStyle:'short'})} · Precisión GPS: ±{Math.ceil(p.parked.accuracy)} m</p></details>
  <details className="parking-options"><summary>Agregar detalles (opcional)</summary>
  <label className="parking-label" htmlFor="parking-note">Referencia del lugar</label>
  <input id="parking-note" className="parking-input" value={p.note} maxLength={200} disabled={p.busy} onChange={e=>p.setNote(e.target.value)} placeholder="Ej.: frente a una farmacia"/>
@@ -127,6 +126,6 @@ export function ParkingPanel({parking:p}:{parking:ReturnType<typeof useParking>}
  <button className="secondary" disabled={p.busy} onClick={()=>void p.save()}>Nuevo estacionamiento sin foto</button>
  <button className="secondary" disabled={p.busy} onClick={p.remove}>Borrar ubicación del auto</button>
  </details></>}
- <p role="status" aria-live="polite">{p.message}</p>
- <p className="muted">La foto y la referencia quedan en este celular. Para buscar la dirección aproximada se envían las coordenadas a Photon (datos de OpenStreetMap), no la foto. Para volver a pie se abre Google Maps.</p></section>;
+ <p role="status" aria-live="polite" className={p.message&&/no se pudo|no encontramos|no tiene|permití/i.test(p.message)?'note':undefined}>{p.message}</p>
+ <details className="parking-options"><summary>Privacidad</summary><p>La foto y la referencia quedan en este celular. Para buscar la dirección se envían las coordenadas a Photon (OpenStreetMap), no la foto. Para volver se abre Google Maps.</p></details></section>;
 }
