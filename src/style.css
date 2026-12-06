@@ -68,3 +68,9 @@ header{flex-wrap:wrap;gap:4px}.utility{border:1px solid #aeb8ac;background:#fffd
 .pager-text{display:flex;flex-direction:column;line-height:1.2}
 .pager-text small{font-weight:500;font-size:.78em;margin-top:4px}
 .guide-details .map{margin-bottom:12px}
+
+/* In-page confirmation (replaces browser alerts). */
+.confirm{border:2px solid #28483f;border-radius:14px;background:#fffdf7;padding:16px;margin:12px 0}
+.confirm p{margin:0 0 4px;font-size:1.08em;font-weight:650;color:#242b27}
+.confirm p:focus{outline:none}
+.confirm .primary,.confirm .secondary{margin:12px 0 0}

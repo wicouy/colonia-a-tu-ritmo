@@ -1,4 +1,5 @@
 import {useState,useRef} from 'react';
+import ConfirmButton from './Confirm';
 export const hotel={name:'Dazzler by Wyndham Colonia',address:'Av. Rambla de las Américas 1530, Colonia del Sacramento',lat:-34.44828,lng:-57.852};
 export type ParkedCar={lat:number;lng:number;accuracy:number;savedAt:number;note:string;photo?:string;address?:string;place?:string};
 const KEY='colonia-parked-car-v1';
@@ -66,7 +67,6 @@ export function useParking(){
  function finish(){pending.current=false;setBusy(false);}
  async function save(file?:File){
   if(pending.current)return;
-  if(parked&&!window.confirm('¿Guardar un nuevo estacionamiento? Se reemplazarán los datos anteriores.'))return;
   if(file)retryPhoto.current=file;else retryPhoto.current=null;
   begin('Buscando tu ubicación. Quedate junto al auto.');
   try{
@@ -89,7 +89,7 @@ export function useParking(){
   finally{finish();}
  }
  function retry(){void save(retryPhoto.current??undefined);}
- function remove(){if(pending.current||!parked||!window.confirm('¿Borrar la ubicación, la referencia y la foto del auto?'))return;try{localStorage.removeItem(KEY);setParked(null);setNote('');retryPhoto.current=null;setMessage('Ubicación del auto eliminada.');}catch{setMessage('No se pudo borrar la ubicación.');}}
+ function remove(){if(pending.current||!parked)return;try{localStorage.removeItem(KEY);setParked(null);setNote('');retryPhoto.current=null;setMessage('Ubicación del auto eliminada.');}catch{setMessage('No se pudo borrar la ubicación.');}}
  function saveNote(){if(!parked||pending.current)return;const value={...parked,note:note.trim().slice(0,200)};if(persist(value)){setNote(value.note);setMessage('Referencia guardada.');}else setMessage('No se pudo guardar la referencia.');}
  async function savePhoto(file:File){if(!parked||pending.current)return;begin('Guardando foto…');try{const photo=await compressPhoto(file);setMessage(persist({...parked,photo})?'Foto guardada.':'No se pudo guardar la foto. Conservamos el GPS.');}catch{setMessage('No se pudo procesar la foto. Probá otra imagen.');}finally{finish();}}
  function removePhoto(){if(!parked||pending.current||!parked.photo)return;const value={...parked};delete value.photo;setMessage(persist(value)?'Foto eliminada.':'No se pudo borrar la foto.');}
@@ -121,10 +121,10 @@ export function ParkingPanel({parking:p}:{parking:ReturnType<typeof useParking>}
  {!p.parked.address&&<button className="secondary" disabled={p.busy} onClick={()=>void p.retryAddress()}>Buscar dirección</button>}
  </details>
  <details className="parking-options"><summary>Cambiar o borrar estacionamiento</summary>
- <button className="secondary" disabled={p.busy} onClick={()=>newPhoto.current?.click()}>Nuevo estacionamiento con foto</button>
+ <ConfirmButton disabled={p.busy} question="¿Guardar un auto nuevo? Se borra el estacionamiento anterior." yes="Sí, sacar la foto" onConfirm={()=>newPhoto.current?.click()}>Nuevo estacionamiento con foto</ConfirmButton>
  {p.hasRetryPhoto&&<button className="secondary" disabled={p.busy} onClick={p.retry}>Reintentar con la foto</button>}
- <button className="secondary" disabled={p.busy} onClick={()=>void p.save()}>Nuevo estacionamiento sin foto</button>
- <button className="secondary" disabled={p.busy} onClick={p.remove}>Borrar ubicación del auto</button>
+ <ConfirmButton disabled={p.busy} question="¿Guardar un auto nuevo aquí? Se borra el estacionamiento anterior." yes="Sí, guardar aquí" onConfirm={()=>void p.save()}>Nuevo estacionamiento sin foto</ConfirmButton>
+ <ConfirmButton disabled={p.busy} question="¿Borrar la ubicación, la referencia y la foto del auto?" yes="Sí, borrar" onConfirm={p.remove}>Borrar ubicación del auto</ConfirmButton>
  </details></>}
  <p role="status" aria-live="polite" className={p.message&&/no se pudo|no encontramos|no tiene|permití/i.test(p.message)?'note':undefined}>{p.message}</p>
  <details className="parking-options"><summary>Privacidad</summary><p>La foto y la referencia quedan en este celular. Para buscar la dirección se envían las coordenadas a Photon (OpenStreetMap), no la foto. Para volver se abre Google Maps.</p></details></section>;
