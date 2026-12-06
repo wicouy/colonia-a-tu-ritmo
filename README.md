@@ -12,7 +12,7 @@ Guía accesible para recorrer el Barrio Histórico de Colonia del Sacramento el 
 Importar el repositorio, framework Vite, comando npm run build, salida dist. GPS y cámara requieren HTTPS (o localhost).
 
 ## MVP
-Mapa Leaflet/OSM, GPS en primer plano, enlaces de navegación a pie, diez historias narradas por Web Speech API, alternativa de lectura, cámara y disparo experimental por GPS + brújula, progreso local y ayuda. Los puntos aproximados están marcados en el dataset. No hay reconocimiento visual del monumento: la orientación no prueba identidad. La reproducción automática puede estar bloqueada por el navegador; siempre existe control manual. No se guardan ni suben imágenes o posiciones. Los mapas y las rutas externas necesitan internet.
+Mapa Leaflet/OSM, GPS en primer plano, enlaces de navegación a pie, diez historias narradas por Web Speech API, alternativa de lectura, cámara y disparo experimental por GPS + brújula, progreso local y ayuda. Los puntos aproximados están marcados en el dataset. No hay reconocimiento visual del monumento: la orientación no prueba identidad. La reproducción automática puede estar bloqueada por el navegador; siempre existe control manual. No se guardan ni suben imágenes o posiciones de seguimiento. La posición del auto se guarda únicamente en localStorage al solicitarlo; Google Maps recibe el destino al abrir una ruta externa. Los mapas y las rutas externas necesitan internet.
 
 Pendiente: validar compilación, dispositivos iOS/Android, precisión de las zonas de llegada, audios MP3, modo offline real, ilustraciones originales por parada y accesibilidad en campo. No se ha desplegado en Vercel.
 
@@ -22,3 +22,6 @@ Pendiente: validar compilación, dispositivos iOS/Android, precisión de las zon
 - Espacio Portugués: https://visitacolonia.com/listings/museo-espacio-portugues/
 - Coordenadas OSM/Mapcarta: https://mapcarta.com/es/N1894012996, https://mapcarta.com/es/N6974190385, https://mapcarta.com/es/N2983902848 (referencia en Calle de los Suspiros), https://mapcarta.com/es/W178905261, https://mapcarta.com/es/N878894496, https://mapcarta.com/es/N2479078392 (referencia cercana a Plaza de Armas), https://mapcarta.com/es/W556082328, https://mapcarta.com/es/N6163511355, https://mapcarta.com/es/W254325075.
 - Bastión San Pedro: punto de cámara aproximado en https://commons.wikimedia.org/wiki/File:Basti%C3%B3n_de_San_Pedro_de_Alc%C3%A1ntara-1.jpg
+
+## Hotel y estacionamiento
+Dazzler by Wyndham Colonia: Av. Rambla de las Américas 1530. Dirección: https://dazzlercolonia.com/contacto/ ; coordenadas del edificio: https://mapcarta.com/es/W1177915723 . Marcador H independiente de las paradas. Marcador P para auto guardado, persistencia local, referencia opcional, confirmación para reemplazar/borrar y navegación a pie. El guardado rechaza mediciones GPS de más de 50 m de incertidumbre. No sincroniza entre dispositivos. Validar permisos GPS y persistencia en iOS/Android antes del viaje.
