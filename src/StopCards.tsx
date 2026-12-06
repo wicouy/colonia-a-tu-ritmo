@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef} from 'react';
-import {distance,type Position} from './geo';
+import {distance,directions,formatDistance,type Position} from './geo';
 import type {Stop} from './stops';
 const photos=[
   {
@@ -118,9 +118,9 @@ export default function StopCards({route,selected,position,visited,onSelect}:{ro
  return <li key={s.id} className={'stop-card'+(selected===s.id?' selected':'')+(close&&!done?' nearby':'')}>
  <button className="stop-toggle" aria-expanded={open} aria-controls={open?'stop-details-'+s.id:undefined} onClick={()=>setExpanded(open?null:s.id)}>
  <span className="stop-number" aria-label={done?'Visitada':'Parada '+s.id}>{done?'✓':s.id}</span>
- <span className="stop-heading"><strong>{s.name}</strong><small>{done?'Visitada':close?'Estás cerca · menos de 50 m':meters!==null?'A '+Math.round(meters)+' m en línea recta':'Ver foto y detalles'}</small></span><span aria-hidden="true" className="stop-chevron">{open?'−':'+'}</span>
+ <span className="stop-heading"><strong>{s.name}</strong><small>{done?'Visitada':close?'Estás cerca · menos de 50 m':meters!==null?'A '+formatDistance(meters)+' aprox.':'Ver foto y detalles'}</small></span><span aria-hidden="true" className="stop-chevron">{open?'−':'+'}</span>
  </button>
- {open&&<div id={'stop-details-'+s.id} className="stop-details"><StopPhoto stop={s}/><p><strong>Buscá:</strong> {s.landmark}.</p>{s.note&&<p className="note">{s.note}</p>}{selected!==s.id?<button className="primary" onClick={()=>onSelect(s.id)}>Elegir esta parada</button>:<p className="muted">Es la parada actual.</p>}</div>}
+ {open&&<div id={'stop-details-'+s.id} className="stop-details"><StopPhoto stop={s}/><p><strong>Buscá:</strong> {s.landmark}.</p>{s.note&&<p className="note">{s.note}</p>}<a className="primary" href={directions(s,position)} target="_blank" rel="noreferrer" onClick={()=>onSelect(s.id)}>➜ Ir a este lugar</a></div>}
  </li>;
  })}</ol>;
 }

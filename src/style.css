@@ -47,3 +47,9 @@ header{flex-wrap:wrap;gap:4px}.utility{border:1px solid #aeb8ac;background:#fffd
 /* Emergency call and larger map controls for older hands. */
 .emergency{display:flex;align-items:center;justify-content:center;min-height:64px;margin:12px 0;padding:12px;border-radius:12px;background:#a3271b;border:2px solid #7a1d14;color:#fff;font-weight:750;text-decoration:none}
 .leaflet-touch .leaflet-bar a{width:48px;height:48px;line-height:48px;font-size:26px}
+
+/* Dedicated arrival by car: preserve existing four large navigation targets. */
+.guide-nav .arrival-nav{grid-column:1/-1;flex-direction:row;gap:8px;min-height:48px;font-size:.95em;text-decoration:none;background:#28483f;color:#fff;border:1px solid #28483f;padding:8px 12px}.guide-nav .arrival-nav span{font-size:1.15em}.guide h1,.guide button,.guide a,.guide input,.guide summary{scroll-margin-top:155px}@media(max-width:320px){.guide h1,.guide button,.guide a,.guide input,.guide summary{scroll-margin-top:200px}}
+
+/* Both driving shortcuts remain accessible without increasing header height. */
+.guide-nav .arrival-nav{grid-column:span 2;font-size:.88em;min-height:56px;padding:8px 5px;text-align:center;gap:5px}@media(max-width:320px){.guide-nav .arrival-nav{grid-column:span 1}}
