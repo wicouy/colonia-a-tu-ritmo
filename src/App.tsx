@@ -8,15 +8,14 @@ type Page='home'|'tour'|'camera'|'story'|'help'|'places';
 function PermissionHelp({kind='location'}:{kind?:'location'|'camera'}){
  const name=kind==='location'?'Ubicación':'Cámara';
  return <details className="guide-details permission-help">
-  <summary>¿No aparece el aviso o toqué No permitir?</summary>
+  <summary>Necesito ayuda</summary>
   <ol>
-   <li>Arriba de la pantalla, junto a la dirección de esta página, tocá el símbolo de ajustes o el menú del navegador.</li>
-   <li>Buscá <strong>Permisos</strong> o <strong>Configuración del sitio</strong>.</li>
-   <li>Elegí <strong>{name}</strong> y después <strong>Permitir</strong>.</li>
-   <li>Volvé a esta página y tocá <strong>Reintentar</strong>.</li>
+   <li>Tocá el símbolo de ajustes junto a la dirección de esta página.</li>
+   <li>Buscá <strong>Permisos</strong>.</li>
+   <li>Elegí <strong>{name} → Permitir</strong>.</li>
+   <li>Volvé y tocá <strong>Reintentar</strong>.</li>
   </ol>
-  <p>Si no encontrás esa opción, abrí los Ajustes del celular, buscá tu navegador (Chrome, Brave o Safari) y revisá el permiso de {name.toLowerCase()}. Para la ubicación, activá también la localización del celular.</p>
-  <p>Los nombres pueden cambiar según el celular. No hace falta activar el micrófono ni otros permisos.</p>
+  <p>Si no lo encontrás, revisá el permiso en los Ajustes del celular.</p>
  </details>;
 }
 function loadProgress():number[]{try{const value=JSON.parse(localStorage.getItem('colonia-visited')||'[]');return Array.isArray(value)?value.filter((v:unknown)=>typeof v==='number'&&stops.some(s=>s.id===v)):[];}catch{return [];}}
@@ -25,7 +24,7 @@ function storePreference(key:string,value:string){try{localStorage.setItem(key,v
 function initialDay():8|9{return readPreference('colonia-day')==='9'?9:8;}
 function initialStop(){const d=initialDay(),n=Number(readPreference('colonia-stop'));return stops.some(s=>s.id===n&&s.day===d)?n:stops.find(s=>s.day===d)!.id;}
 export default function App(){
-const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Buscando tu ubicación…'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[paused,setPaused]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
+const [page,setPage]=useState<Page>('home'),[day,setDay]=useState<8|9>(initialDay),[id,setId]=useState(initialStop),[visited,setVisited]=useState<number[]>(loadProgress),[pos,setPos]=useState<Position|null>(null),[gps,setGps]=useState('Ubicación desactivada'),[gpsEnabled,setGpsEnabled]=useState(false),[gpsAttempt,setGpsAttempt]=useState(0),[gpsState,setGpsState]=useState<'idle'|'locating'|'active'|'denied'|'error'>('idle'),[large,setLarge]=useState(()=>readPreference('colonia-large')==='true'),[playing,setPlaying]=useState(false),[paused,setPaused]=useState(false),[mapOpen,setMapOpen]=useState(false),[placesMapOpen,setPlacesMapOpen]=useState(false),[returnPage,setReturnPage]=useState<'home'|'tour'>('home'),[audioError,setAudioError]=useState(''),[cameraError,setCameraError]=useState(''),[cameraReady,setCameraReady]=useState(false),[cameraRequested,setCameraRequested]=useState(false),[cameraAttempt,setCameraAttempt]=useState(0),[tutorialOpen,setTutorialOpen]=useState(()=>readPreference('colonia-permissions-intro-v1')!=='seen'),[heading,setHeading]=useState<number|null>(null),[auto,setAuto]=useState(false);
 const parking=useParking();
 const titleRef=useRef<HTMLHeadingElement>(null),speechVersion=useRef(0);
 const firstRender=useRef(true);
@@ -42,13 +41,13 @@ function haltAudio(){
  if('speechSynthesis' in window)window.speechSynthesis.cancel();
  speech.current=null;setPlaying(false);setPaused(false);
 }
-function requestGps(){setGps('Buscando tu ubicación…');setGpsState('locating');setGpsEnabled(true);setGpsAttempt(v=>v+1);}
-function finishTutorial(){storePreference('colonia-permissions-intro-v1','seen');setTutorialOpen(false);setPage('home');window.scrollTo(0,0);}
+function requestGps(){storePreference('colonia-location-skipped','false');setGps('Buscando tu ubicación…');setGpsState('locating');setGpsEnabled(true);setGpsAttempt(v=>v+1);}
+function finishTutorial(skip=false){storePreference('colonia-permissions-intro-v1','seen');if(skip){storePreference('colonia-location-skipped','true');setGpsEnabled(false);setPos(null);setGpsState('idle');setGps('Ubicación desactivada');}else storePreference('colonia-location-skipped','false');setTutorialOpen(false);setPage('home');window.scrollTo(0,0);}
 function requestCamera(){setCameraRequested(true);setCameraAttempt(v=>v+1);}
 function go(next:Page){
  haltAudio();setAudioError('');
  if((next==='places'||next==='help')&&page!=='places'&&page!=='help')setReturnPage(page==='home'?'home':'tour');
- if(next==='tour'&&!gpsEnabled)requestGps();
+ if(next==='tour'&&!gpsEnabled&&readPreference('colonia-location-skipped')!=='true')requestGps();
  setPage(next);window.scrollTo(0,0);
 }
 function selectStop(n:number){setId(n);}
@@ -143,22 +142,20 @@ const helpSearch=(query:string)=>'https://www.google.com/maps/search/?api=1&quer
 const remainingAfterCurrent=route.some(s=>s.id!==id&&!visited.includes(s.id));
 if(tutorialOpen)return <main className={'guide onboarding'+(large?' large':'')} style={{paddingTop:12}}>
  <div className="welcome" style={{textAlign:'center'}}><div className="hero welcome-art" style={{padding:'12px 0 0'}}><svg viewBox="0 0 320 160" aria-hidden="true"><g fill="none" stroke="#28483f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 139Q50 130 82 139T155 139T230 139T313 139M128 130L140 50H180L192 130M135 50H185V42H135ZM145 42V20H175V42M141 20L160 6L180 20M155 130V106H169V130M152 70H168V82H152ZM26 132V91L59 69L92 91V132M23 92H95M45 132V110H59V132M208 132V83L240 60L274 83V132M205 84H278M233 132V108H248V132M281 130V104H310V130"/><path d="M15 148L305 148M35 155L90 155M111 155L175 155M220 155L280 155" opacity=".45"/></g></svg></div><p className="eyebrow">COLONIA A TU RITMO</p></div>
- <section className="utility permission-intro" aria-labelledby="permission-title">
-   <h1 id="permission-title" ref={titleRef} tabIndex={-1}>Antes de empezar</h1>
-   <p>Para acompañarlos durante el paseo, el celular necesita su permiso para saber dónde están.</p>
-   <div className="permission-step"><span className="step-num" aria-hidden="true">1</span><p>Toquen <strong>Activar mi ubicación</strong>.</p></div>
-   <div className="permission-step"><span className="step-num" aria-hidden="true">2</span><p>El celular les va a preguntar si permiten el acceso a su ubicación.</p></div>
-   <div className="permission-example" aria-label="Ejemplo de aviso del celular, no es un botón real"><span className="muted">Ejemplo del aviso</span><strong>¿Permitir el acceso a tu ubicación?</strong><span className="permission-choice">Permitir mientras se usa la aplicación</span><span className="permission-choice muted-choice">No permitir</span></div>
-   <div className="permission-step"><span className="step-num" aria-hidden="true">3</span><p>Elijan <strong>Permitir</strong> o <strong>Mientras se usa la aplicación</strong>. Si aparece la opción de ubicación precisa, déjenla activada.</p></div>
-   <p className="permission-reassurance">Esto sirve para mostrarles el camino y avisarles cuando estén cerca de un lugar. La guía no necesita acceder a sus contactos ni mensajes.</p>
-   {gpsState==='active'?<><p className="status" role="status">✓ ¡Listo! Su ubicación está activa.</p><button className="primary" onClick={finishTutorial}>Entrar a la aplicación</button></>:<>
-    <button className="primary" disabled={gpsState==='locating'} onClick={requestGps}>{gpsState==='locating'?'Buscando su ubicación…':gpsState==='denied'||gpsState==='error'?'Reintentar ubicación':'Activar mi ubicación'}</button>
-    {(gpsState==='locating'||gpsState==='denied'||gpsState==='error')&&<p className="muted" role="status">{gps}</p>}
-    <PermissionHelp/>
-    <button className="secondary" onClick={finishTutorial}>Continuar sin ubicación</button>
-   </>}
-   <p className="muted">La cámara es opcional. Si deciden usarla, les explicaremos cómo activarla en ese momento.</p>
-  </section>
+ <section className="permission-welcome" aria-labelledby="permission-title">
+  <h1 id="permission-title" ref={titleRef} tabIndex={-1}>Antes de empezar</h1>
+  {gpsState==='active'?<>
+   <p className="status" role="status">✓ ¡Listo! Ubicación activada.</p>
+   <button className="primary hero-action" onClick={()=>finishTutorial()}>Entrar al paseo</button>
+  </>:<>
+   <p>Activá tu ubicación para que podamos guiarte.</p>
+   <p>Cuando el celular te pregunte, tocá <strong>Permitir</strong>.</p>
+   <button className="primary hero-action" disabled={gpsState==='locating'} onClick={requestGps}>{gpsState==='locating'?'Buscando ubicación…':gpsState==='denied'||gpsState==='error'?'Reintentar':'Activar mi ubicación'}</button>
+   {gpsState==='locating'&&<p role="status">Un momento…</p>}
+   {(gpsState==='denied'||gpsState==='error')&&<><p className="note" role="status">No pudimos encontrar tu ubicación.</p><PermissionHelp/></>}
+   <button className="secondary" onClick={()=>finishTutorial(true)}>Continuar sin ubicación</button>
+  </>}
+ </section>
 </main>;
 return <main className={'guide'+(large?' large':'')}>
  <div className="sr-only" role="status" aria-live="polite">{proximity.announcement}</div>
@@ -185,7 +182,7 @@ return <main className={'guide'+(large?' large':'')}>
    {gpsState==='active'&&livePos&&livePos.accuracy>40&&<small>La ubicación es poco precisa. Confirmá el lugar con la foto.</small>}
   </div>
   {gpsState==='denied'&&<><p className="note">No pudimos acceder a tu ubicación. Podés seguir escuchando las historias.</p><PermissionHelp/></>}
-  {(gpsState==='denied'||gpsState==='error'||gpsState==='idle')&&<button className="secondary" onClick={requestGps}>Reintentar ubicación</button>}
+  {(gpsState==='denied'||gpsState==='error'||gpsState==='idle')&&<button className="secondary" onClick={requestGps}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>}
   <section className="next-action" aria-label="Qué hacer ahora">
    <p className="next-label">{near?'¿Ya lo encontraste?':'Qué hacer ahora'}</p>
    {near?<><button className="primary hero-action" onClick={()=>openStory(id)}>▶ Escuchar historia</button><a className="secondary" href={directions(stop)} target="_blank" rel="noreferrer">Cómo llegar</a></>:<><a className="primary hero-action" href={directions(stop)} target="_blank" rel="noreferrer">➜ Cómo llegar</a><button className="secondary" onClick={()=>openStory(id)}>▶ Escuchar historia</button></>}
@@ -201,9 +198,9 @@ return <main className={'guide'+(large?' large':'')}>
  </>}
  {page==='camera'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
-  <h1 ref={titleRef} tabIndex={-1}>Apuntá hacia {stop.landmark}</h1><p>Detenete en un lugar seguro antes de usar la cámara.</p>
+  <h1 ref={titleRef} tabIndex={-1}>{cameraRequested?'Apuntá hacia '+stop.landmark:'Explorar con la cámara'}</h1>{cameraRequested&&<p>Detenete antes de usar la cámara.</p>}
   <button className="primary" onClick={()=>openStory(id)}>▶ Escuchar sin cámara</button>
-  {!cameraRequested?<section className="utility permission-intro"><h2>Activar la cámara</h2><p>La cámara sirve para mirar el monumento desde el celular. No hace falta sacar una foto ni grabar nada.</p><p>Tocá el botón de abajo. Cuando el celular pregunte si puede usar la cámara, elegí <strong>Permitir</strong>.</p><div className="permission-example"><span className="muted">Ejemplo del aviso</span><strong>¿Permitir el acceso a la cámara?</strong><span className="permission-choice">Permitir</span></div><button className="primary" onClick={requestCamera}>Activar cámara</button><PermissionHelp kind="camera"/></section>:<>
+  {!cameraRequested?<section className="utility permission-intro"><h2>Activar la cámara</h2><p>Cuando el celular te pregunte, tocá <strong>Permitir</strong>.</p><button className="primary" onClick={requestCamera}>Activar cámara</button></section>:<>
   <div className="camera"><video ref={video} muted playsInline autoPlay/><div className="frame" aria-hidden="true"/></div>
   <p role="status">{cameraError||(aligned?'Orientación aproximada correcta.':cameraReady?'Cámara activa. Alineá el monumento en el centro.':'Iniciando cámara…')}</p>
   {cameraError&&<><PermissionHelp kind="camera"/><button className="secondary" onClick={requestCamera}>Reintentar cámara</button></>}
