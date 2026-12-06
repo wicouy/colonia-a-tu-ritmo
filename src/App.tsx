@@ -149,7 +149,7 @@ if(tutorialOpen)return <main className={'guide onboarding'+(large?' large':'')} 
    <button className="primary hero-action" onClick={()=>finishTutorial()}>Entrar al paseo</button>
   </>:<>
    <p>Activá tu ubicación para que podamos guiarte.</p>
-   <p>Cuando el celular te pregunte, tocá <strong>Permitir</strong>.</p>
+   <p>Cuando aparezca el aviso, elegí <strong>Preciso</strong> y <strong>Para siempre</strong>, si aparecen. Después tocá <strong>Permitir</strong>.</p>
    <button className="primary hero-action" disabled={gpsState==='locating'} onClick={requestGps}>{gpsState==='locating'?'Buscando ubicación…':gpsState==='denied'||gpsState==='error'?'Reintentar':'Activar mi ubicación'}</button>
    {gpsState==='locating'&&<p role="status">Un momento…</p>}
    {(gpsState==='denied'||gpsState==='error')&&<><p className="note" role="status">No pudimos encontrar tu ubicación.</p><PermissionHelp/></>}
@@ -178,7 +178,7 @@ return <main className={'guide'+(large?' large':'')}>
   <h1 ref={titleRef} tabIndex={-1}>{stop.name}</h1>
   {gpsState==='idle'||gpsState==='denied'||gpsState==='error'?<section className="location-warning" aria-label="Activar ubicación">
    <h2 role="status"><span aria-hidden="true">⚠ </span>{gpsState==='idle'?'Ubicación desactivada':'Ubicación no disponible'}</h2>
-   <p>Activala para que podamos guiarte y avisarte cuando llegues.</p>
+   <p>Activala para que podamos guiarte y avisarte cuando llegues.</p><p>Si aparece el aviso, elegí <strong>Preciso</strong> y <strong>Para siempre</strong>. Tocá <strong>Permitir</strong>.</p>
    <button className="location-action" onClick={requestGps}>{gpsState==='idle'?'Activar mi ubicación':'Reintentar ubicación'}</button>
    {gpsState==='denied'&&<PermissionHelp/>}
   </section>:<div className={'gps-summary'+(near?' arrived':'')}>
