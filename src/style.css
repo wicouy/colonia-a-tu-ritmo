@@ -41,3 +41,6 @@ header{flex-wrap:wrap;gap:4px}header .quiet{font-size:.88em;padding:8px 5px;flex
 
 /* Clear non-blocking location warning for older visitors. */
 .location-warning{border:2px solid #9a5a08;border-radius:12px;background:#fff0cc;color:#533100;padding:16px;margin:12px 0 18px}.location-warning h2{color:#533100;margin:0 0 8px;font-size:1.15em}.location-warning p{margin:0 0 12px}.location-action{width:100%;min-height:64px;border:2px solid #744000;background:#f8bf51;color:#372000;border-radius:10px;font:inherit;font-weight:750;padding:12px;cursor:pointer}.location-warning .permission-help{margin-bottom:0}.location-action:focus-visible{outline:3px solid #1763a0;outline-offset:3px}
+
+/* Keep secondary information on demand. */
+.guide details.guide-details{margin:14px 0}.guide details.guide-details>summary{font-size:1em}.guide .camera[hidden]{display:none}.guide .parking-options summary{font-weight:600}.guide .permission-help{background:#fffdf7}.guide .stop-details .primary{margin-bottom:4px}
