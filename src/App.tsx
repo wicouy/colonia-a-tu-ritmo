@@ -163,6 +163,7 @@ return <main className={'guide'+(large?' large':'')}>
   <button className="nav-item" aria-current={page==='tour'||page==='camera'||page==='story'?'page':undefined} onClick={()=>go('tour')}><span aria-hidden="true">🚶</span>Paseo</button>
   <button className="nav-item" aria-current={page==='places'?'page':undefined} onClick={()=>go('places')}><span aria-hidden="true">🚗</span>Auto y hotel</button>
   <button className="nav-item" aria-current={page==='help'||page==='lost'?'page':undefined} onClick={()=>go('help')}><span aria-hidden="true">❓</span>Ayuda</button>
+  <a className="nav-item arrival-nav" href={'https://waze.com/ul?'+new URLSearchParams({ll:hotel.lat+','+hotel.lng,navigate:'yes',utm_source:'colonia-a-tu-ritmo'}).toString()} aria-label="Llegar a Colonia: abrir Waze hacia el hotel Dazzler desde tu ubicación"><span aria-hidden="true">🛣️</span>Llegar a Colonia</a>
  </nav></header>
  {page==='home'&&<>
   <div className="welcome"><div className="hero welcome-art" style={{padding:'12px 0 0'}}>{lighthouse}</div><p className="eyebrow">BARRIO HISTÓRICO · URUGUAY</p><h1 ref={titleRef} tabIndex={-1}>Colonia a tu ritmo</h1><p>Un paseo para descubrir, escuchar y disfrutar sin apuro.</p></div>
