@@ -84,11 +84,13 @@ function choose(d:8|9){
  if(list.every(s=>visited.includes(s.id)))saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
  setId((list.find(s=>!visited.includes(s.id))??list[0]).id);setMapOpen(false);go('tour');
 }
-function restart(d:8|9){
- if(!window.confirm('¿Empezar de nuevo el paseo del '+d+' de diciembre? Se borran las paradas marcadas como visitadas.'))return;
+function restart(d:8|9,question='¿Empezar de nuevo el paseo del '+d+' de diciembre? Se borran las paradas marcadas como visitadas.'){
+ if(!window.confirm(question))return false;
  const list=stops.filter(s=>s.day===d);saveVisited(visited.filter(v=>!list.some(s=>s.id===v)));
  if(d===day)setId(list[0].id);
+ return true;
 }
+function finishTour(){if(restart(day,'¿Terminar el paseo? La próxima vez empieza desde la primera parada.'))go('home');}
 function speak(target:Stop=stop){
  if(!('speechSynthesis' in window)){setAudioError('No se puede reproducir la voz en este navegador. Podés leer la historia.');return;}
  haltAudio();setAudioError('');
@@ -233,9 +235,8 @@ return <main className={'guide'+(large?' large':'')}>
   </details>
   <details className="guide-details"><summary>Más opciones</summary>
    <button className="secondary" onClick={()=>openCamera(id)}>Explorar con la cámara</button>
-   {completed>0&&<button className="secondary" onClick={()=>restart(day)}><Icon name="restart"/>Empezar el paseo de nuevo</button>}
   </details>
-  <button className="text-button" onClick={()=>go('home')}>Terminar por hoy</button>
+  <button className="secondary" onClick={finishTour}><Icon name="stop"/>Terminar el paseo</button>
  </>}
  {page==='camera'&&<>
   <button className="back-link" onClick={()=>go('tour')}>← Volver al paseo</button>
